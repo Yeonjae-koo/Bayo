@@ -22,7 +22,7 @@ import mediapipe as mp
 
 def extract_pose3d_from_videos(
     src_dir="../tnc",
-    out_dir="../skeleton3d",
+    out_dir="../lstm_model/data/parquet",
     target_fps=8.0,
     model_complexity=2,
     detection_confidence=0.5,
@@ -149,7 +149,7 @@ def extract_pose3d_from_videos(
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--src_dir", type=str, default="../tnc")
-    p.add_argument("--out_dir", type=str, default="../skeleton3d")
+    p.add_argument("--out_dir", type=str, default="../lstm_model/data/parquet")
     p.add_argument("--target_fps", type=float, default=8.0)
     p.add_argument("--max_side", type=int, default=1280)
     p.add_argument("--model_complexity", type=int, default=2, choices=[0,1,2])

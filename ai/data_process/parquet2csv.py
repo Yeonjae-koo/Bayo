@@ -90,7 +90,7 @@ def convert_all_parquets_in_folder(folder_path: str, recursive: bool = False, **
 if __name__ == '__main__':
     
     # ⭐⭐⭐ 변환할 Parquet 파일이 있는 '폴더' 경로를 지정 ⭐⭐⭐
-    TARGET_FOLDER = '../skeleton3d' 
+    TARGET_FOLDER = '../lstm_model/data/parquet' 
 
     # 2. 폴더 내 모든 Parquet 파일 변환 실행
     convert_all_parquets_in_folder(TARGET_FOLDER)
