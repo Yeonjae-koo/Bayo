@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 # --- [1] 사용자 설정: CSV 파일이 있는 폴더 ---
-SRC_DIR = Path("D:/Bayo/ai/skeleton")
+SRC_DIR = Path("D:/Bayo/ai/csvfile")
 # ------------------------------------------
 
 # MediaPipe Pose(33개 랜드마크)의 연결선 정의
