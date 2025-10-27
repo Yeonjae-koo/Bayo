@@ -279,7 +279,7 @@ if __name__ == "__main__":
         detection_confidence=args.det_conf,
         tracking_confidence=args.trk_conf,
         max_side=args.max_side,
-        save_format=args.format,                 # NEW
-        parquet_compression=compression,        # NEW
-        float_dtype=args.float_dtype,           # NEW
+        save_format=args.format,                
+        parquet_compression=compression,        
+        float_dtype=args.float_dtype,           
     )

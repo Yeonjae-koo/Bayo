@@ -7,9 +7,9 @@ plot_pose3d.py
 Visualize 3D pose landmarks (x,y,z,v) stored in a Parquet/CSV generated from MediaPipe BlazePose.
 
 Usage examples:
-  python plot_pose3d.py --file skeleton3d/sample_pose3d_8fps.parquet --frame 0
-  python plot_pose3d.py --file skeleton3d/sample_pose3d_8fps.parquet --video some_video.mp4 --frame 120 --vis_th 0.4
-  python plot_pose3d.py --file skeleton3d/sample_pose3d_8fps.csv --format csv --save out.png
+  python plot_pose3d.py --file lstm_model/data/parquet/sample_pose3d_8fps.parquet --frame 0
+  python plot_pose3d.py --file lstm_model/data/parquet/sample_pose3d_8fps.parquet --video some_video.mp4 --frame 120 --vis_th 0.4
+  python plot_pose3d.py --file lstm_model/data/parquet/sample_pose3d_8fps.csv --format csv --save out.png
 
 Notes:
 - z is MediaPipe's normalized depth (relative to image width). Closer to camera is more negative.
