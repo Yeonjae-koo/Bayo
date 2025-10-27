@@ -10,8 +10,8 @@ except ImportError:
     sys.exit(1)
 
 # --- 경로 설정 (JSON 파일, 입력 폴더, 출력 폴더) ---
-JSON_FILE = Path("../bayo_data/json/normal_AI_요가_할라사나_중급_actorY059_20220823_12.14.12_가산A.json")
-SRC_DIR = Path("../bayo_data/mp4/actorY059")
+JSON_FILE = Path("../bayo_data/json/normal_AI_요가_할라사나_초급_actorY006_20220808_12.06.16_가산A.json")
+SRC_DIR = Path("../bayo_data/mp4/actorY006")
 OUT_DIR = Path("../tnc") # 최종 출력 폴더
 CROP_PX = 400
 
