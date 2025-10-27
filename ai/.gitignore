@@ -1,4 +1,7 @@
 # data_process 진행시 자동으로 생성되는 폴더임
 tnc/
 skeleton/
-skeleton3d/
+csvfile/
+
+# 원본 데이터 폴더
+bayo_data/
