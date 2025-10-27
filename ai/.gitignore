@@ -1,6 +1,7 @@
-# data_process 진행시 자동으로 생성되는 폴더임
+# trimncrop.py 실행시 자동으로 생성되는 폴더
 tnc/
-skeleton/
+
+# parquet2csv.py 실행시 자동으로 생성되는 폴더
 csvfile/
 
 # 원본 데이터 폴더
