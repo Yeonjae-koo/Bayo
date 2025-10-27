@@ -40,8 +40,8 @@ import mediapipe as mp
 
 
 def extract_pose_from_videos(
-    src_dir="tnc",
-    out_dir="skeleton",
+    src_dir="../tnc",
+    out_dir="../skeleton",
     target_fps=8.0,
     model_complexity=2,
     detection_confidence=0.5,
@@ -251,9 +251,9 @@ def extract_pose_from_videos(
 
 def parse_args():
     p = argparse.ArgumentParser()
-    p.add_argument("--src_dir", type=str, default="tnc", help="Folder containing input videos")
-    # p.add_argument("--out_dir", type=str, default="skeleton", help="Folder to save CSVs")
-    p.add_argument("--out_dir", type=str, default="skeleton", help="Folder to save outputs")
+    p.add_argument("--src_dir", type=str, default="../tnc", help="Folder containing input videos")
+    # p.add_argument("--out_dir", type=str, default="../skeleton", help="Folder to save CSVs")
+    p.add_argument("--out_dir", type=str, default="../skeleton", help="Folder to save outputs")
     p.add_argument("--target_fps", type=float, default=8.0, help="Effective sampling FPS (downsample only)")
     p.add_argument("--max_side", type=int, default=1280, help="Max size of longer image side (downscale only)")
     p.add_argument("--model_complexity", type=int, default=1, choices=[0,1,2], help="MediaPipe model complexity")

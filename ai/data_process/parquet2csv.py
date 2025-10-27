@@ -87,7 +87,7 @@ if __name__ == '__main__':
     
     # ⭐⭐⭐ 변환할 Parquet 파일이 있는 '폴더' 경로를 지정 ⭐⭐⭐
     # (사용자 예시 경로에서 파일명을 제외한 폴더 경로)
-    TARGET_FOLDER = 'D:/Bayo/ai/skeleton' 
+    TARGET_FOLDER = 'D:/Bayo/ai/skeleton3d' 
 
     # 2. 폴더 내 모든 Parquet 파일 변환 실행
     # (기본값: 하위 폴더 미포함, index=False, encoding='utf-8')
