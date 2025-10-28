@@ -1,10 +1,12 @@
 // src/pages/HomePage.tsx
 import { useMemo, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, NavLink, useLocation } from "react-router-dom";
 import { useSearchParams } from "react-router-dom";
 import "../styles/landing.css"; // hero-* 유틸 포함
 import "../styles/home.css";    // 배경/데코/카드 등
 import "../styles/yoga-drawer.css";
+import { supabase } from "../lib/supabase";
+import { useSession } from "../hooks/useSession";  
 
 
 const DATA: Record<string, { title: string; img: string; poses: string[] }> = {
@@ -58,40 +60,62 @@ const EFFECTS: Record<string, string> = {
 
 export default function HomePage() {
   const nav = useNavigate();
+
   const [sp] = useSearchParams();
-  const level = sp.get("level");              // level이 있으면 리스트 모드
+  const level = sp.get("level");   // level이 있으면 리스트 모드
+
+  const { pathname, search } = useLocation();
+  const q = new URLSearchParams(search);
+  const hasLevel = !!q.get("level");
+  
+  const isHomeActive   = pathname === "/home" && !hasLevel;
+  const isYogaActive   = pathname.startsWith("/home/yoga") || (pathname === "/home" && hasLevel);
+  const isMyPageActive = pathname === "/mypage";
+
   const info = useMemo(() => (level ? (DATA[level] ?? DATA.all) : null), [level]);
 
-  const name = localStorage.getItem("userName") ?? "사용자";
+  const { session } = useSession(); // ✅ 세션에서 유저 읽기
+  const name =
+    session?.user?.user_metadata?.name ??
+    session?.user?.email ??
+    "사용자";     
+
   const streak = useMemo(() => getStreakDays(), []);
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activePose, setActivePose] = useState<string | null>(null);
 
   const openEffect = (e: React.MouseEvent, pose: string) => {
-  e.preventDefault();     // a 태그 클릭 전파 방지
-  e.stopPropagation();
-  setActivePose(pose);
-  setDrawerOpen(true);
-};
+    e.preventDefault();     // a 태그 클릭 전파 방지
+    e.stopPropagation();
+    setActivePose(pose);
+    setDrawerOpen(true);};  
   const closeEffect = () => setDrawerOpen(false);
 
-
-
-  const onLogout = () => {
-    localStorage.removeItem("id_token");
-    nav("/", { replace: true });
-  };
+  const onLogout = async () => {
+  await supabase.auth.signOut();
+  // 필요시 navigate("/")
+};
 
   return (
     <div className="lp-container">
       {/* NAV */}
       <nav className="lp-nav">
         <img src="/image/logo.png" alt="Bayo Logo" className="lp-logo" />
+
         <div className="lp-menu">
-          <a href="/home" className="hover:opacity-80">HOME</a>
-          <a href="/home?level=all" className="hover:opacity-80">YOGA</a>
-          <a href="/mypage" className="hover:opacity-80">MYPAGE</a>
+          {/* ✅ NavLink + 활성 클래스 */}
+          <NavLink to="/home" end className={`lp-link ${isHomeActive ? "is-active" : ""}`}>
+            HOME
+          </NavLink>
+          <NavLink to="/home?level=all" className={`lp-link ${isYogaActive ? "is-active" : ""}`}>
+            YOGA
+          </NavLink>
+          <NavLink to="/mypage" end className={`lp-link ${isMyPageActive ? "is-active" : ""}`}>
+            MYPAGE
+          </NavLink>
         </div>
+
         <button onClick={onLogout} className="btn-logout">LOGOUT</button>
       </nav>
 
