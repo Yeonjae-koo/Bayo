@@ -1,0 +1,96 @@
+/* ===== 레이아웃 오버라이드: 3열 ===== */
+.hero-panel { position: relative; }  /* 기준 컨테이너 */
+
+.yoga-grid-3 {
+  /* 왼(썸네일) | 가운데(리스트) | 오른쪽(드로어 여백) */
+  grid-template-columns: 400px minmax(450px, 480px) 300px;
+  gap: 24px;
+  padding: 20px 24px;  /* home.css의 기본과 유사하되 살짝 축소 */
+}
+
+/* 왼쪽 썸네일을 더 작게 */
+.level-frame--sm { height: clamp(120px, 16vw, 200px); }
+.yoga-left .level-frame--sm .level-clip { border-radius: 16px; }
+
+/* 가운데 리스트 폭을 줄이고 타이포/여백 미세 조정 */
+.yoga-right--narrow { max-width: 500px; }
+
+.yoga-item { grid-template-columns: 56px 1fr 24px; padding: 14px 16px; border-radius: 16px; }
+
+
+/* 오른쪽 드로어 칼럼 */
+.yoga-drawer-col { position: relative; margin-left: -25px;}
+
+/* 베이스: 기본은 숨김 */
+.effect-drawer { 
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(16px);
+  transition: transform .24s ease, opacity .24s ease;
+}
+/* 열릴 때 */
+.effect-drawer.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0);
+}
+/* 드로어: 칼럼 안에서 슬라이드-인 (자리 고정) */
+.effect-drawer--in-col {
+  position: relative;      /* 칼럼 내부 레이아웃 */
+  width: 100%;
+  height: 100%;
+  min-height: 260px;       /* 너무 작을 때 찌그러짐 방지 */
+  transform: translateX(16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform .24s ease, opacity .24s ease;
+  background: #eef5ea;
+  border-radius: 20px;
+  box-shadow: 0 10px 24px rgba(0,0,0,.14);
+}
+.effect-drawer--in-col.is-open {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 공통 드로어 내부 스타일 (기존 drawer css 재사용/병합 가능) */
+.effect-header {
+  background: #6f866b;
+  color: #fff;
+  text-align: center;
+  letter-spacing: .25em;
+  font-weight: 700;
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  padding: 14px 12px;
+  font-size: 22px;
+}
+.effect-body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 10px;
+  padding: 10px;
+  height: calc(100% - 54px);
+}
+.effect-icon {
+  width: 96px; height: 96px; margin: 8px auto 0;
+  background: url("/image/meditate_silhouette.png") center/contain no-repeat;
+  filter: opacity(.85);
+}
+.effect-text { text-align: center; color: #3b3f38; font-size: 16px; line-height: 1.6; white-space: pre-line; margin: 0 6px; }
+.effect-ok   { align-self: end; justify-self: center; min-width: 120px; padding: 10px 18px; border-radius: 9999px;  margin:15px; background: #a9bda7; color:#fff; font-weight:700; border: none; }
+.effect-ok:hover { opacity: .92; }
+
+/* ===== 반응형: 태블릿 이하에서는 오른쪽 칼럼을 숨기고 오버레이로 띄움 ===== */
+@media (max-width: 1024px) {
+  .yoga-grid-3 { grid-template-columns: 1fr; }
+
+  .yoga-drawer-col { display: none; } /* 칼럼 제거 */
+
+  /* 패널 안 오버레이 드로어 */
+  .effect-drawer--in-col {
+    position: absolute;
+    right: 12px; left: 12px; top: 12px; bottom: 12px;
+  }
+}
