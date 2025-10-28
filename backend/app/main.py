@@ -2,25 +2,36 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
+# 각 페이지별 라우터 임포트
+from app.routers import home, video, mypage
 
 # FastAPI 기본 설정
-app = FastAPI(title="BAYO API", version="1.0.0")
+app = FastAPI(
+    title="BAYO API",
+    version="1.0.0",
+    description="🐥안녕하BAYO🐣나는BAYO이건독스다BAYO🐤"
+)
 
-#  CORS 설정
+# CORS 설정
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # 배포 후 도메인 지정
+    allow_origins=["*"],       # 개발 중 전체 허용
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Health Check
-@app.get("/health")
-def health_check():
-    return {"status": "ok", "message": "BAYO Pose Server is running!"}
+# 페이지별 라우터 등록
+app.include_router(home.router)
+app.include_router(video.router)
+app.include_router(mypage.router)
 
-# Redirect 
+# 리다이렉트
 @app.get("/", include_in_schema=False)
 async def root():
     return RedirectResponse(url="/docs")
+
+# Health Check
+@app.get("/health", tags=["Health"])
+def health_check():
+    return {"status": "ok"}
