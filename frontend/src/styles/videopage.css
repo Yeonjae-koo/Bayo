@@ -1,0 +1,119 @@
+@reference "tailwindcss";
+@reference "../index.css";
+
+/* ===== 래퍼 ===== */
+.vp-wrap{
+  width: min(80vw, 1440px);
+  margin: 16px auto 40px;
+  position: relative;
+}
+
+/* ===== 상단 바 ===== */
+.vp-header{
+  display:grid; grid-template-columns:1fr auto; align-items:center;
+  margin-bottom:8px;
+}
+.vp-title{ font-size:15px; color:#506b50; letter-spacing:.08em; }
+.vp-actions{ display:flex; gap:8px; }
+.vp-ghost{ border:0; background:#eef5ea; border-radius:10px; padding:6px 10px; }
+
+/* ===== 본문 그리드 ===== */
+.vp-grid{
+  position:relative;
+  display:grid;
+  grid-template-columns: 1fr;                /* 모바일 1열 */
+  gap: clamp(16px, 2vw, 28px);
+  /* ⬇️ 닫기 버튼과 카드가 겹치지 않도록 여유 패딩 */
+  padding: clamp(24px, 2.8vw, 40px) clamp(24px, 2.8vw, 40px)
+           clamp(20px, 2.4vw, 36px) clamp(24px, 2.8vw, 40px);
+  /*    top/right/bottom/left */
+  height: 90vh;                               /* 초록 박스 높이 (원하면 60~80vh로 조절) */
+  min-height: 0 !important;                   /* 과거 min-height 무력화 */
+  border-radius: 18px;
+  background: #dbe6d6;
+  box-shadow: 0 10px 24px rgba(0,0,0,.12) inset;
+  align-items: stretch;
+}
+
+/* ≥1024px: 좌우 2열 + 우측(영상/피드백) 레이아웃 */
+@media (min-width:1024px){
+  .vp-grid{ grid-template-columns: 1fr 1fr; }
+
+  .vp-pane:nth-child(2){
+    display:grid;
+    grid-template-rows: 2fr 1.5fr; /* 위=영상, 아래=피드백(1 / (2+1) ≈ 30%)*/
+    gap:18px;
+    align-items:stretch;
+    min-height:0;
+  }
+}
+
+/* ===== 그리드 아이템/카드 공통 ===== */
+.vp-pane{ min-height:0; grid-auto-rows:1fr; }
+
+.vp-card{
+  height:100%;
+  min-height:320px;
+  position:relative;
+  overflow:hidden;
+  border-radius:18px;
+  background:#111;            /* 레터박스 배경 */
+  box-shadow:0 10px 24px rgba(0,0,0,.12);
+  margin-top: 20px;
+}
+
+.vp-video{
+  display:block;
+  width:100%;
+  height:100%;
+}
+
+/* 비율 정확히(레터박스) vs 가득 채우기 */
+.vp-video--contain { object-fit: contain; background: #000; }
+.vp-video--cover   { object-fit: cover; }
+
+/* 캔버스 오버레이는 카드 기준 절대배치 */
+.vp-overlay{ position:absolute; inset:0; pointer-events:none; }
+
+/* ===== 피드백 ===== */
+.vp-feedback{
+  min-height: 270px;
+  background:#dbe6d6;
+  border-radius:18px;
+  box-shadow:0 10px 24px rgba(0,0,0,.12);
+  padding:18px 20px 26px;
+  margin-top: 30px;
+  text-align:center;
+  overflow:auto;
+}
+.vp-feedback h3{ color:#6f866b; letter-spacing:.22em; margin:6px 0 10px; }
+.vp-feedback p{ color:#333; line-height:1.7; }
+
+/* ===== 닫기(X) 버튼 ===== */
+.vp-close-in{
+  position:absolute;
+  /* ⬇️ 그리드 padding 안쪽 좌표 기준으로 여백 확보 */
+  top: clamp(10px, 1.2vw, 16px);
+  right: clamp(10px, 1.2vw, 16px);
+  z-index:5;
+  background:#f2a7a7; color:#fff; border:0; border-radius:10px;
+  width:36px; height:36px; font-size:20px; line-height:1;
+  box-shadow:0 6px 16px rgba(0,0,0,.12);
+}
+.vp-close-in:hover{ opacity:.9; }
+
+/* ===== 카드 안에서 비디오를 비율/픽셀로 제어 (옵션) ===== */
+/* 비율 고정: 카드(.vp-card)에 부여 */
+.vp-aspect{ aspect-ratio: var(--ratio); width:100%; height:auto; }
+
+/* 정확 픽셀 고정: 카드(.vp-card)에 부여 */
+.vp-fixed{ width: var(--w); height: var(--h); }
+
+/* 고정/비율 카드에서도 자식 미디어는 100% 맞춤 */
+.vp-card .vp-video, .vp-card .vp-overlay{ width:100%; height:100%; }
+
+/* ===== 카메라 실패 ===== */
+.vp-fallback{
+  display:grid; place-items:center; height:100%; color:#6b7c69;
+  background: repeating-linear-gradient(45deg,#f5f7f4,#f5f7f4 10px,#eef3ec 10px,#eef3ec 20px);
+}
