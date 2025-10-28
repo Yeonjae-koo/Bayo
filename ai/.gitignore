@@ -1,8 +1,14 @@
-# trimncrop.py 실행시 자동으로 생성되는 폴더
-tnc/
-
-# parquet2csv.py 실행시 자동으로 생성되는 폴더
-csvfile/
-
 # 원본 데이터 폴더
 bayo_data/
+# trimncrop.py 실행시 자동으로 생성되는 폴더
+tnc/
+# parquet2csv.py 실행시 자동으로 생성되는 폴더
+csvfile/
+# 특정 파일
+data_process/parquet2csv.py
+data_process/plot_pose3d.py
+data_process/confirm.py
+
+skeleton/
+feature/
+angles/
