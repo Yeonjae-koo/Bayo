@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "../styles/landing.css";
 import "../styles/videopage.css";
+import { supabase } from "../lib/supabase";
 
 const VIDEO_SRC: Record<string, string> = {
   [encodeURIComponent("마르자리 아사나")]: "/video/catcow.mp4",
@@ -86,9 +87,9 @@ export default function VideoPage() {
   const src = VIDEO_SRC[poseId] ?? "/video/sample.mp4";
   const defaultFB = DEFAULT_FEEDBACK[poseId] ?? "";
 
-  const onLogout = () => {
-    localStorage.removeItem("id_token");
-    nav("/", { replace: true });
+  const onLogout = async () => {
+  await supabase.auth.signOut();
+  // 필요시 navigate("/")
   };
 
   return (

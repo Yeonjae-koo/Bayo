@@ -1,13 +1,17 @@
 import "../styles/landing.css";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "../lib/supabase";
 
 export default function LandingPage() {
   const nav = useNavigate();
   const onGoogleLogin = async () => {
-    localStorage.setItem("id_token", "dummy");
-    nav("/home", { replace: true });
-  };
-
+  await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: window.location.origin + "/home", // 로그인 후 돌아올 경로
+    },
+  });
+};
   return (
     <div className="lp-container">
       {/* NAV */}

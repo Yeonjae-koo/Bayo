@@ -1,17 +1,9 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
+import { useSession } from "../hooks/useSession";
 
-//ToDo: 실제 auth로 교체할 것
-const useAuth = () => {
-  const token = localStorage.getItem("id_token"); // 구글 로그인 성공 시 저장 가정
-  return { isAuthed: !!token };
-};
 
 export default function RequireAuth() {
-  const { isAuthed } = useAuth();
-  const location = useLocation();
-
-  if (!isAuthed) {
-    return <Navigate to="/" replace state={{ from: location }} />;
-  }
-  return <Outlet />;
+  const { session, loading } = useSession();
+  if (loading) return null; // 스플래시를 원하면 컴포넌트로 대체
+  return session ? <Outlet /> : <Navigate to="/" replace />;
 }
