@@ -2,8 +2,15 @@
 - - -
 ### 설치
 1. cd frontend하기
-2. npm install
+#### 앱 런타임
+npm i react react-dom react-router-dom
+
+#### 개발 도구 (Vite + TS)
+npm i -D typescript vite @types/react @types/react-dom
+
+#### 스타일 (Tailwind + PostCSS)
+npm i -D tailwindcss postcss autoprefixer
 
 ### 실행방법
-npm
+npm run dev
 
