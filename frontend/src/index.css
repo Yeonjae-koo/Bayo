@@ -98,3 +98,7 @@
 /* 우측 정렬 보장(그리드 3열) */
 .lp-nav > .btn-login,
 .lp-nav > .btn-logout { justify-self: end; }
+
+.lp-menu .lp-link { padding-bottom: 6px; transition: opacity .15s ease, color .15s ease, border-color .15s ease; }
+.lp-menu .lp-link.is-active { color:#2f4a2f; border-bottom:2px solid #a9bda7; opacity:1; }
+.lp-menu .lp-link:not(.is-active):hover { opacity:.75; }

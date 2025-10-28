@@ -2,6 +2,9 @@ import { useMemo, useState, useEffect  } from "react";
 import { useNavigate , useSearchParams } from "react-router-dom";
 import "../styles/landing.css"; 
 import "../styles/mypage.css"; 
+import { supabase } from "../lib/supabase";
+import { useSession } from "../hooks/useSession";
+
 type Row = { pose: string; date: string; score: number };
 
 function useJoinedDate() {
@@ -14,14 +17,27 @@ function useJoinedDate() {
   return saved;
 }
 
+function getDisplayName(session: ReturnType<typeof useSession>["session"]) {
+  const meta = session?.user?.user_metadata as
+    | { name?: string; full_name?: string; picture?: string }
+    | undefined;
+  const email = session?.user?.email;
+  // 1) Google 프로필 이름 → 2) Supabase full_name → 3) 이메일 → 4) fallback
+  const name = meta?.name || meta?.full_name || email || "사용자";
+  const avatar = meta?.picture; // 구글 프로필 사진 URL(있으면 <img>로 사용)
+  return { name, avatar };
+}
+
 const PAGE_SIZE = 15; // ✅ 한 페이지에 15개
 
 
 export default function MyPage() {
   const nav = useNavigate();
+  const { session } = useSession();
+  const { name, avatar } = getDisplayName(session);
+
   const [sp, setSp] = useSearchParams();
 
-  const name = localStorage.getItem("userName") ?? "김미주";
   const joinedAt = useJoinedDate();
 
   const report: Row[] = useMemo( //샘플 데이터
@@ -51,10 +67,11 @@ export default function MyPage() {
   const pageRows = report.slice(start, start + PAGE_SIZE);
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
 
-  const onLogout = () => {
-    localStorage.removeItem("id_token");
-    nav("/", { replace: true });
+  const onLogout = async () => {
+  await supabase.auth.signOut();
+  // 필요시 navigate("/")
   };
+
   const gotoPage = (p: number) => setPage(Math.min(Math.max(p, 1), totalPages));
 
   return (
