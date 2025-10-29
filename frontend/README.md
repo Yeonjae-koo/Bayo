@@ -4,6 +4,7 @@
 1. cd frontend하기
 #### 앱 런타임
 npm i react react-dom react-router-dom
+npm i @supabase/supabase-js
 
 #### 개발 도구 (Vite + TS)
 npm i -D typescript vite @types/react @types/react-dom
