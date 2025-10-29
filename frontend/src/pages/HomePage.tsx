@@ -1,36 +1,14 @@
 // src/pages/HomePage.tsx
-import { useMemo, useState } from "react";
-import { useNavigate, Link, NavLink, useLocation } from "react-router-dom";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, Link, NavLink, useLocation, useSearchParams } from "react-router-dom";
 import "../styles/landing.css"; // hero-* 유틸 포함
 import "../styles/home.css";    // 배경/데코/카드 등
 import "../styles/yoga-drawer.css";
 import { supabase } from "../lib/supabase";
 import { useSession } from "../hooks/useSession";  
+import { fetchUserSummary, fetchYogaPoses} from "../api/home";
+import type { YogaPose } from "../api/home";
 
-
-const DATA: Record<string, { title: string; img: string; poses: string[] }> = {
-  beginner: {
-    title: "초급 요가",
-    img: "/image/yoga_choice.png",
-    poses: ["마르자리 아사나","웃카타사나","아도 무카 스바나사나","파스치모타나사나","트리코나사나","바라사나","반다 코나사나","자누 시르사사나"],
-  },
-  intermediate: {
-    title: "중급 요가",
-    img: "/image/yoga_choice2.png",
-    poses: ["비라바드라사나 II","우르드바 무카","박차사나","나바사나","가루다사나","우스트라사나"],
-  },
-  advanced: {
-    title: "고급 요가",
-    img: "/image/yoga_choice3.png",
-    poses: ["핸드스탠드","핀차 마유라사나","바카사나","에카파다 쿠니다냐사나","수푸타 비라사나"],
-  },
-  all: {
-    title: "전체 요가",
-    img: "/image/yoga_choice4.png",
-    poses: ["마르자리 아사나","웃카타사나","아도 무카 스바나사나","파스치모타나사나","트리코나사나","비라바드라사나 II","우르드바 무카","박차사나","나바사나","가루다사나","우스트라사나"],
-  },
-};
 
 function getStreakDays(): number {
   const KEY = "loginAt";
@@ -50,19 +28,41 @@ function getStreakDays(): number {
   return Math.max(1, days);
 }
 
-const EFFECTS: Record<string, string> = {
-  "마르자리 아사나": "척추와 전신 순환 개선, 스트레스 해소에 도움.",
-  "웃카타사나": "허벅지·둔근 강화, 균형 감각 향상.",
-  "아도 무카 스바나사나": "어깨·햄스트링 스트레칭, 피로 회복.",
-  "파스치모타나사나": "허리 유연성 증진, 복부 장기 자극.",
-};
+
+function levelToApi(levelParam: string | null): "Beginner" | "Intermediate" | "Advanced" | undefined {
+  if (levelParam === "beginner") return "Beginner";
+  if (levelParam === "intermediate") return "Intermediate";
+  if (levelParam === "advanced") return "Advanced";
+  return undefined; // all 또는 null → 전체
+}
+
+function levelImage(levelParam: string | null): string {
+  switch (levelParam) {
+    case "beginner": return "/image/yoga_choice.png";
+    case "intermediate": return "/image/yoga_choice2.png";
+    case "advanced": return "/image/yoga_choice3.png";
+    case "all": return "/image/yoga_choice4.png";
+    default: return "/image/yoga_choice4.png";
+  }
+}
+
+function levelTitle(levelParam: string | null): string {
+  switch (levelParam) {
+    case "beginner": return "초급 요가";
+    case "intermediate": return "중급 요가";
+    case "advanced": return "고급 요가";
+    case "all": return "전체 요가";
+    default: return "전체 요가";
+  }
+}
 
 
 export default function HomePage() {
   const nav = useNavigate();
-
   const [sp] = useSearchParams();
-  const level = sp.get("level");   // level이 있으면 리스트 모드
+
+ // ✅ 여기서 levelParam을 선언 (아래에서 일관 사용)
+  const levelParam = sp.get("level");    // 'beginner' | 'intermediate' | 'advanced' | 'all' | null
 
   const { pathname, search } = useLocation();
   const q = new URLSearchParams(search);
@@ -72,20 +72,55 @@ export default function HomePage() {
   const isYogaActive   = pathname.startsWith("/home/yoga") || (pathname === "/home" && hasLevel);
   const isMyPageActive = pathname === "/mypage";
 
-  const info = useMemo(() => (level ? (DATA[level] ?? DATA.all) : null), [level]);
+  // 기존 info 계산 로직 유지 (DATA 사용)
 
   const { session } = useSession(); // ✅ 세션에서 유저 읽기
+  const user = session?.user || null;
+  
   const name =
     session?.user?.user_metadata?.name ??
     session?.user?.email ??
     "사용자";     
 
-  const streak = useMemo(() => getStreakDays(), []);
-
+   // ===== 상태 =====
+  const [streak, setStreak] = useState<number>(1);
+  const [poses, setPoses] = useState<YogaPose[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [activePose, setActivePose] = useState<string | null>(null);
+  const [activePose, setActivePose] = useState<YogaPose | null>(null);
 
-  const openEffect = (e: React.MouseEvent, pose: string) => {
+  // ✅ 여기서 levelParam 사용
+  const levelImg = useMemo(() => levelImage(levelParam), [levelParam]);
+  const levelForApi = useMemo(() => levelToApi(levelParam), [levelParam]);
+
+  // ===== 데이터 로드 =====
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      setLoading(true);
+      try {
+        // 1) 오늘이 N일째 접속인지 (DB기반)
+        if (user?.id) {
+          const sum = await fetchUserSummary(user.id);
+          if (alive) setStreak(sum.today_day_no ?? 1);
+        } else {
+          if (alive) setStreak(getStreakDays()); // 로그인 전 fallback
+        }
+
+        // 2) 요가 동작 목록 (현재는 DATA로 렌더하지만, poses도 받아둡니다)
+        const res = await fetchYogaPoses(levelForApi);
+        if (alive) setPoses(res.poses ?? []);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [user?.id, levelForApi]);
+
+
+  const openEffect = (e: React.MouseEvent, pose: YogaPose) => {
     e.preventDefault();     // a 태그 클릭 전파 방지
     e.stopPropagation();
     setActivePose(pose);
@@ -121,14 +156,14 @@ export default function HomePage() {
 
       {/* 중앙 패널 */}
       <section className="home-hero">
-        <div className={`hero-panel ${level ? "hero-panel-yoga" : ""}`}>
+        <div className={`hero-panel ${levelParam ? "hero-panel-yoga" : ""}`}>
           {/* 기본 모드에서만 배경 이미지(box.png) */}
-          {!level && (
+          {!levelParam && (
             <img src="/image/box.png" alt="" className="hero-bg" aria-hidden="true" />
           )}
 
           {/* 리스트 모드일 때 Back 버튼 */}
-          {level && (
+          {levelParam && (
             <button
               type="button"
               className="yoga-back-img"
@@ -140,49 +175,45 @@ export default function HomePage() {
           )}
 
           {/* 리스트 모드 */}
-          {level && info ? (
+          {levelParam ? (
             <div className="yoga-grid yoga-grid-3">
               <div className="yoga-left">
                 <div className="level-frame level-frame--sm">
                   <div className="level-clip">
-                    <img src={info.img} alt={info.title} className="level-img" />
+                    <img src={levelImage(levelParam)} alt={levelTitle(levelParam)} className="level-img" />
                   </div>
                 </div>
               </div>
 
               <div className="yoga-right yoga-right--narrow">
-                <ul className="yoga-list">
-                  {info.poses.map((p) => {
-                    const poseSlug = encodeURIComponent(p); // 한글/공백 안전
-                    return (
-                      <li key={p}>
-                        {/* 리스트 전체 클릭 → VideoPage로 이동 */}
-                        <Link to={`/home/yoga/${poseSlug}`} className="yoga-item">
-                          {/* 느낌표는 드로어만 열고 라우팅은 막기 */}
+                {loading ? (
+                  <div className="p-6 text-black/60">불러오는 중…</div>
+                ) : (
+                  <ul className="yoga-list">
+                    {poses.map((p) => (
+                      <li key={p.pose_id}>
+                        <Link to={`/home/yoga/${p.pose_id}`} className="yoga-item">
                           <button
                             type="button"
                             className="yoga-item-dot"
-                            onClick={(e) => openEffect(e, p)}  // e.preventDefault/stopPropagation 필요(아래 참고)
+                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); openEffect(e, p); }}
                           >
                             !
                           </button>
-                          <span className="yoga-item-text">{p}</span>
+                          <span className="yoga-item-text">{p.pose_name}</span>
                           <span className="yoga-item-chevron">›</span>
                         </Link>
                       </li>
-                    );
-                  })}
-                </ul>
+                    ))}
+                  </ul>
+                )}
               </div>
               <div className="yoga-drawer-col">
                 {/* 오른쪽 탭 */}
                 <aside className={`effect-drawer effect-drawer--in-col ${drawerOpen ? "is-open" : ""}`}>
                   <header className="effect-header">EFFECT</header>
                   <div className="effect-body">
-                    <div className="effect-icon" aria-hidden="true" />
-                    <p className="effect-text">
-                      {activePose ? (EFFECTS[activePose] ?? "효과 정보가 없습니다.") : ""}
-                    </p>
+                    <p className="effect-text">{activePose?.effect ?? "효과 정보가 없습니다."}</p>
                     <button className="effect-ok" onClick={closeEffect}>OK</button>
                   </div>
                 </aside>

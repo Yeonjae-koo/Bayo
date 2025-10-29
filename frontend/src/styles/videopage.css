@@ -3,7 +3,7 @@
 
 /* ===== 래퍼 ===== */
 .vp-wrap{
-  width: min(80vw, 1440px);
+  width: min(90vw, 1440px);
   margin: 16px auto 40px;
   position: relative;
 }
@@ -27,7 +27,7 @@
   padding: clamp(24px, 2.8vw, 40px) clamp(24px, 2.8vw, 40px)
            clamp(20px, 2.4vw, 36px) clamp(24px, 2.8vw, 40px);
   /*    top/right/bottom/left */
-  height: 90vh;                               /* 초록 박스 높이 (원하면 60~80vh로 조절) */
+  height: 95vh;                               /* 초록 박스 높이 (원하면 60~80vh로 조절) */
   min-height: 0 !important;                   /* 과거 min-height 무력화 */
   border-radius: 18px;
   background: #dbe6d6;
@@ -116,4 +116,30 @@
 .vp-fallback{
   display:grid; place-items:center; height:100%; color:#6b7c69;
   background: repeating-linear-gradient(45deg,#f5f7f4,#f5f7f4 10px,#eef3ec 10px,#eef3ec 20px);
+}
+
+
+.effect-text {
+  font-size: 15px;         /* ≈ 15px */
+  line-height: 1.6;        /* 가독성 */
+  white-space: pre-wrap;   /* \n 줄바꿈 유지 + 자동 줄바꿈 허용 */
+  word-break: keep-all;    /* 한국어 단어 중간 분리 최소화 */
+  overflow-wrap: anywhere; /* 너무 긴 단어/URL도 박스 안에서 줄바꿈 */
+}
+
+/* 상세 설명이 길 때 여백(선택) */
+.effect-text--detail {
+  margin-top: 8px;
+}
+
+/* 드로어 본문이 넘치면 스크롤 (선택) */
+.effect-body {
+  max-height: 60vh;        /* 필요에 맞게 조절 */
+  overflow: auto;          /* 내용이 길면 스크롤 */
+}
+
+.vp-video--mirror {
+  transform: scaleX(-1);
+  /* Safari 등에서 변형 기준이 어긋나지 않도록 */
+  transform-origin: center;
 }

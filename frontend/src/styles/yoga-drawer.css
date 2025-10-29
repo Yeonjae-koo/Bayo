@@ -78,7 +78,7 @@
   background: url("/image/meditate_silhouette.png") center/contain no-repeat;
   filter: opacity(.85);
 }
-.effect-text { text-align: center; color: #3b3f38; font-size: 16px; line-height: 1.6; white-space: pre-line; margin: 0 6px; }
+.effect-text { text-align: left; color: #3b3f38; font-size: 16px; line-height: 2em; white-space: pre-line; margin-top: 10%; margin-left: 5%; margin-right: 5%;}
 .effect-ok   { align-self: end; justify-self: center; min-width: 120px; padding: 10px 18px; border-radius: 9999px;  margin:15px; background: #a9bda7; color:#fff; font-weight:700; border: none; }
 .effect-ok:hover { opacity: .92; }
 

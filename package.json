@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@supabase/supabase-js": "^2.76.1",
+    "jwt-decode": "^4.0.0"
+  }
+}
