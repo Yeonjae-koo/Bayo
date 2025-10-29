@@ -1,0 +1,6 @@
+# 🐥 Pose data (실행 중 생성됨)
+pose_data/
+
+# 🐣 Parquet/CSV 등 결과 데이터
+*.parquet
+*.csv

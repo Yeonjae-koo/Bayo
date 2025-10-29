@@ -143,3 +143,24 @@
   /* Safari 등에서 변형 기준이 어긋나지 않도록 */
   transform-origin: center;
 }
+
+
+/* ✅ 유튜브 비율 깨짐 방지 */
+.vp-card.vp-aspect {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%; /* 16:9 비율 유지 */
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #000;
+}
+
+/* ✅ YouTube iframe을 꽉 채우기 */
+.vp-card.vp-aspect iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
