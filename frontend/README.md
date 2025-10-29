@@ -17,3 +17,6 @@ npm install axios
 ### 실행방법
 npm run dev
 
+###ㅈㅅ한데 이거 설치했다면
+npm remove @react-oauth/google
+#### 지워주세요!!
