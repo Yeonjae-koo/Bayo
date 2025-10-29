@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
+from app.routers import home
 
 # 각 페이지별 라우터 임포트
 from app.routers import home, video, mypage
@@ -11,6 +12,12 @@ app = FastAPI(
     version="1.0.0",
     description="🐥안녕하BAYO🐣나는BAYO이건독스다BAYO🐤"
 )
+
+origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    # 필요 시 추가: 실제 배포 도메인 등
+]
 
 # CORS 설정
 app.add_middleware(
@@ -29,7 +36,8 @@ app.include_router(mypage.router)
 # 리다이렉트
 @app.get("/", include_in_schema=False)
 async def root():
-    return RedirectResponse(url="/docs")
+    #return RedirectResponse(url="/docs")
+    return {"ok": True}
 
 # Health Check
 @app.get("/health", tags=["Health"])

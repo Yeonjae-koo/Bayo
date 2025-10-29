@@ -4,6 +4,9 @@ import "../styles/landing.css";
 import "../styles/mypage.css"; 
 import { supabase } from "../lib/supabase";
 import { useSession } from "../hooks/useSession";
+import { fetchUserPoseScores } from "../api/mypage";
+import type { PoseScoreRow } from "../api/mypage";
+
 
 type Row = { pose: string; date: string; score: number };
 
@@ -37,22 +40,41 @@ export default function MyPage() {
   const { name, avatar } = getDisplayName(session);
 
   const [sp, setSp] = useSearchParams();
-
   const joinedAt = useJoinedDate();
 
-  const report: Row[] = useMemo( //샘플 데이터
-    () =>
-      Array.from({ length: 30 }, (_, i) => ({
-        pose: "□ 동작",
-        date: "2025.10.01",
-        score: 85,
-      })),
-    []
-  );
+  const [rows, setRows] = useState<PoseScoreRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
 
-  // ✅ URL ?page= 동기화 (리로드/공유해도 페이지 유지)
   const pageFromUrl = Math.max(1, Number(sp.get("page") ?? 1) || 1);
   const [page, setPage] = useState(pageFromUrl);
+  
+  // 🔹 데이터 로딩
+ useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!session?.user?.id) {
+        setRows([]);
+        return;
+      }
+      setLoading(true);
+      setErrMsg(null);
+      try {
+        const data = await fetchUserPoseScores(session.user.id);
+        if (!alive) return;
+        setRows(data.scores ?? []);
+        // 현재 페이지가 총 페이지 수보다 크면 보정
+        const totalPages = Math.max(1, Math.ceil((data.scores?.length ?? 0) / PAGE_SIZE));
+        if (page > totalPages) setPage(totalPages);
+      } catch (e: any) {
+        if (!alive) return;
+        setErrMsg(e?.message ?? "데이터를 불러오지 못했습니다.");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [session?.user?.id]);
 
   useEffect(() => {
     // URL과 상태가 다르면 URL 갱신
@@ -61,10 +83,10 @@ export default function MyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
-  const totalPages = Math.max(1, Math.ceil(report.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const safePage = Math.min(Math.max(page, 1), totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
-  const pageRows = report.slice(start, start + PAGE_SIZE);
+  const pageRows = rows.slice(start, start + PAGE_SIZE);
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
 
   const onLogout = async () => {
@@ -73,6 +95,21 @@ export default function MyPage() {
   };
 
   const gotoPage = (p: number) => setPage(Math.min(Math.max(p, 1), totalPages));
+
+  const fmtDate = (iso: string) => {
+  try {
+    const d = new Date(iso);
+    // 보기 좋게 YYYY.MM.DD HH:mm
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return `${yyyy}.${mm}.${dd} ${hh}:${mi}`;
+  } catch {
+    return iso;
+    }
+  };
 
   return (
     <div className="lp-container">
@@ -93,8 +130,11 @@ export default function MyPage() {
           <h2 className="profile-title">MYPAGE</h2>
 
           <div className="avatar-wrap">
-            {/* 프로필 이미지가 있으면 <img className="avatar" src="/image/xxx.png" alt="프로필" /> */}
-            <div className="avatar" aria-hidden="true" />
+            {avatar ? (
+              <img className="avatar" src={avatar} alt="프로필" referrerPolicy="no-referrer" />
+            ) : (
+              <div className="avatar" aria-hidden="true" />
+            )}
           </div>
 
           <div className="profile-name">{name}</div>
@@ -111,21 +151,31 @@ export default function MyPage() {
           <div className="report-card">
             <h3 className="report-title">REPORT</h3>
 
-            <div className="table-wrap">
-              <table className="report-table">
+            {loading ? (
+              <div className="p-4 text-black/60">불러오는 중…</div>
+            ) : errMsg ? (
+              <div className="p-4 text-red-600">{errMsg}</div>
+            ) : rows.length === 0 ? (
+              <div className="p-4 text-black/60">아직 기록이 없습니다.</div>
+            ) : (
+              <>
+                <div className="table-wrap">
+                  <table className="report-table">
                 <thead>
                   <tr>
                     <th>POSE</th>
                     <th>EXERCISE DATE</th>
                     <th>SCORE</th>
+                    <th>LEVEL</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {pageRows.map((r, i) => (
-                    <tr key={`${start + i}`}>
-                      <td>{r.pose}</td>
-                      <td>{r.date}</td>
+                  {pageRows.map((r) => (
+                    <tr key={r.score_id}>
+                      <td>{r.pose_name}</td>
+                      <td>{fmtDate(r.recorded_at)}</td>
                       <td>{r.score}</td>
+                      <td>{r.level}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -165,8 +215,10 @@ export default function MyPage() {
 
             {/* 총 건수/페이지 정보(옵션) */}
             <div className="pager-meta">
-              총 {report.length}건 · {safePage}/{totalPages}페이지
+              총 {rows.length}건 · {safePage}/{totalPages}페이지
             </div>
+            </>
+            )}
           </div>
         </section>
       </main>

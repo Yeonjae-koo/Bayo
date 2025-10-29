@@ -1,27 +1,19 @@
 // src/pages/VideoPage.tsx
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, NavLink } from "react-router-dom";
 import "../styles/landing.css";
 import "../styles/videopage.css";
 import { supabase } from "../lib/supabase";
+import { fetchPoseDetail, savePoseScore } from "../api/video";
+import type { PoseDetail } from "../api/video";
+import { useSession } from "../hooks/useSession";
 
-const VIDEO_SRC: Record<string, string> = {
-  [encodeURIComponent("마르자리 아사나")]: "/video/catcow.mp4",
-  [encodeURIComponent("웃카타사나")]: "/video/utkatasana.mp4",
-  [encodeURIComponent("아도 무카 스바나사나")]: "/video/downward_dog.mp4",
-};
-
-const DEFAULT_FEEDBACK: Record<string, string> = {
-  [encodeURIComponent("마르자리 아사나")]:
-    "척추 움직임을 크게, 호흡과 함께 천천히 반복하세요.",
-  [encodeURIComponent("웃카타사나")]:
-    "무릎은 발끝 뒤로, 코어에 힘을 주고 둔근 활성화.",
-};
 
 export default function VideoPage() {
   const { poseId = "" } = useParams();
-  const poseTitle = useMemo(() => decodeURIComponent(poseId), [poseId]);
+  const numericPoseId = useMemo(() => Number(poseId), [poseId]);
   const nav = useNavigate();
+  const { session } = useSession();
 
   const camRef = useRef<HTMLVideoElement>(null);
   const refRef = useRef<HTMLVideoElement>(null);
@@ -29,6 +21,10 @@ export default function VideoPage() {
 
   const [camError, setCamError] = useState<string | null>(null);
   const [muted, setMuted] = useState(true);
+  const [detail, setDetail] = useState<PoseDetail | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const [saveErr, setSaveErr] = useState<string | null>(null);
 
   // 카메라 시작
   useEffect(() => {
@@ -49,6 +45,55 @@ export default function VideoPage() {
     })();
     return () => stream?.getTracks().forEach((t) => t.stop());
   }, []);
+
+   // ✅ 자세 상세 불러오기
+  useEffect(() => {
+    let alive = true;
+    if (!Number.isFinite(numericPoseId) || numericPoseId <= 0) return;
+
+    (async () => {
+      setLoading(true);
+      try {
+        const data = await fetchPoseDetail(numericPoseId);
+        if (!alive) return;
+        setDetail(data);
+      } catch (e: any) {
+        console.error(e);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+
+    return () => { alive = false; };
+  }, [numericPoseId]);
+
+   const onSaveScore = async () => {
+    setSaveMsg(null);
+    setSaveErr(null);
+    try {
+      if (!session?.user?.id) {
+        setSaveErr("로그인이 필요합니다.");
+        return;
+      }
+      if (!detail?.pose_id) {
+        setSaveErr("자세 정보가 없습니다.");
+        return;
+      }
+
+      // TODO: 실제 측정 점수로 교체 (여기선 데모로 88.5 고정)
+      const demoScore = 88.5;
+
+      const res = await savePoseScore(session.user.id, detail.pose_id, demoScore);
+      setSaveMsg(res.message || "저장되었습니다.");
+    } catch (e: any) {
+      setSaveErr(e?.message ?? "점수 저장에 실패했습니다.");
+    }
+  };
+
+  const src = detail?.video_url ?? "/video/sample.mp4";
+  const poseTitle = detail?.pose_name ?? "요가 동작";
+  const defaultFB = detail?.effect_summary || "자세를 유지하며 화면을 보고 따라 해보세요.";
+
 
   // 오버레이 캔버스: 카드(box) 크기에 동기화 (DPR 포함)
   useEffect(() => {
@@ -84,9 +129,6 @@ export default function VideoPage() {
     };
   }, []);
 
-  const src = VIDEO_SRC[poseId] ?? "/video/sample.mp4";
-  const defaultFB = DEFAULT_FEEDBACK[poseId] ?? "";
-
   const onLogout = async () => {
   await supabase.auth.signOut();
   // 필요시 navigate("/")
@@ -98,9 +140,9 @@ export default function VideoPage() {
       <nav className="lp-nav">
         <img src="/image/logo.png" alt="Bayo Logo" className="lp-logo" />
         <div className="lp-menu">
-          <a href="/home" className="hover:opacity-80">HOME</a>
-          <a href="/home?level=all" className="hover:opacity-80">YOGA</a>
-          <a href="/mypage" className="hover:opacity-80">MYPAGE</a>
+          <NavLink to="/home" className="hover:opacity-80">HOME</NavLink>
+          <NavLink to="/home?level=all" className="hover:opacity-80">YOGA</NavLink>
+          <NavLink to="/mypage" className="hover:opacity-80">MYPAGE</NavLink>
         </div>
         <button onClick={onLogout} className="btn-logout">LOGOUT</button>
       </nav>
@@ -124,7 +166,7 @@ export default function VideoPage() {
                   <>
                     <video
                       ref={camRef}
-                      className="vp-video vp-video--cover" // 레터박스 허용하며 비율 유지
+                      className="vp-video vp-video--cover vp-video--mirror " // 레터박스 허용하며 비율 유지
                       playsInline
                       muted
                     />
