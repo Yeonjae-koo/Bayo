@@ -4,14 +4,14 @@ import LandingPage from "./pages/LandingPage";
 import HomePage from "./pages/HomePage";
 import VideoPage from "./pages/VideoPage";
 import MyPage from "./pages/MyPage";
-import RequireAuth from "./routes/RequireAuth";
 import HomeLayout from "./layouts/HomeLayout";
+import ProtectedRoute from "./routes/ProtectedRoute";
 
 const router = createBrowserRouter([
   { path: "/", element: <LandingPage /> },
 
   {
-    element: <RequireAuth />,            // 1) 인증 보호
+    element: <ProtectedRoute />,            // 1) 인증 보호
     children: [
       {
         element: <HomeLayout />,         // 2) 공통 네비/레이아웃

@@ -4,9 +4,8 @@ import { useNavigate, useParams, NavLink } from "react-router-dom";
 import "../styles/landing.css";
 import "../styles/videopage.css";
 import { supabase } from "../lib/supabase";
-import { fetchPoseDetail, savePoseScore } from "../api/video";
+import { fetchPoseDetail} from "../api/video";
 import type { PoseDetail } from "../api/video";
-import { useSession } from "../hooks/useSession";
 import YouTube from "react-youtube";
 
 // ✅ 유튜브 videoId 추출
@@ -21,7 +20,6 @@ export default function VideoPage() {
   const { poseId = "" } = useParams();
   const numericPoseId = useMemo(() => Number(poseId), [poseId]);
   const nav = useNavigate();
-  const { session } = useSession();
 
   const camRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -30,6 +28,8 @@ export default function VideoPage() {
   const [camError, setCamError] = useState<string | null>(null);
   const [detail, setDetail] = useState<PoseDetail | null>(null);
   const [loading, setLoading] = useState(false);
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const [saveErr, setSaveErr] = useState<string | null>(null);
 
   // 카메라 시작
   useEffect(() => {
@@ -68,9 +68,7 @@ export default function VideoPage() {
       }
     })();
 
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, [numericPoseId]);
 
   const onLogout = async () => {
