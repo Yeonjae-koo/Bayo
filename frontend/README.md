@@ -11,6 +11,9 @@ npm i -D typescript vite @types/react @types/react-dom
 #### 스타일 (Tailwind + PostCSS)
 npm i -D tailwindcss postcss autoprefixer
 
+#### axios(프론트백 연동)
+npm install axios
+
 ### 실행방법
 npm run dev
 
