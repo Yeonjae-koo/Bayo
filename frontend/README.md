@@ -1,7 +1,7 @@
 # Bayo Frontend
 - - -
 ### 설치
-1. cd frontend하기
+1. cd frontend 하기
 #### 앱 런타임
 npm i react react-dom react-router-dom
 
@@ -16,9 +16,12 @@ npm i -D tailwindcss postcss autoprefixer
 #### axios(프론트백 연동)
 npm install axios
 
+#### Youtube
+npm install react-youtube
+
 ### 실행방법
 npm run dev
 
-###ㅈㅅ한데 이거 설치했다면
+### ㅈㅅ한데 이거 설치했다면
 npm remove @react-oauth/google
 #### 지워주세요!!
