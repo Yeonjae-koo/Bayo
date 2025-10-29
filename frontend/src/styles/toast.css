@@ -1,0 +1,14 @@
+/* src/styles/toast.css */
+.top-toast{
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2000;
+  background: rgba(20,20,20,.9);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;          /* 작은 팝업 느낌 */
+  box-shadow: 0 6px 20px rgba(0,0,0,.2);
+  backdrop-filter: blur(6px);
+}
