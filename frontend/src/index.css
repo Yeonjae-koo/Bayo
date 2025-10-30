@@ -23,13 +23,6 @@
   font-style: normal;
   font-display: swap;
 }
-/*@font-face {
-  font-family: "Montserrat Alternates";
-  src: url("/font/montserrat-alternates/MontserratAlternates-SemiBold.ttf") format("truetype");
-  font-weight: 600; /* 세미볼드가 있을 때 */
- /* font-style: normal;
-  font-display: swap;
-}*/
 
 /* 2) Tailwind v4의 테마 토큰 정의 */
 @theme {
@@ -68,9 +61,9 @@
   grid-template-columns: 100px 1fr auto; /* 로고 | 메뉴 | 버튼 */
 }
   
-.lp-logo { @apply block justify-self-start w-[70px] h-[80px] object-contain; }
+.lp-logo { @apply block justify-self-start w-[50px] h-[70px] object-contain; }
 .lp-menu {
-  @apply text-[18px] flex items-center gap-12 tracking-12p5 font-normal
+  @apply text-[18px] flex items-center gap-20 tracking-12p5 font-normal
          justify-self-end;   /* 필요 시 미세 보정:  md:pr-4 lg:pr-8  */
 }
 /* index.css (공통) */
@@ -79,10 +72,10 @@
   background-color: #a9bda7;
   @apply inline-flex items-center justify-center text-white font-semibold hover:opacity-50 rounded-[10px];
   /* 박스 크기 고정 */
-  width: 160px;     /* 데스크탑 기준 고정 폭 */
-  height: 52px;     /* 높이도 고정(현재 LOGIN 52px, LOGOUT 46px → 통일) */
+  width: 130px;     /* 데스크탑 기준 고정 폭 */
+  height: 40px;     /* 높이도 고정(현재 LOGIN 52px, LOGOUT 46px → 통일) */
   padding: 0;       /* 고정 크기이므로 내부 패딩은 0 */
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1.2;
   white-space: nowrap;   /* 줄바꿈 방지 */
 }
@@ -90,8 +83,9 @@
 @media (min-width: 1024px) {
   .btn-login,
   .btn-logout {
-    width: 170px;   /* 원하면 데스크탑에서 살짝 확대 */
-    font-size: 18px;
+    width: 130px;   /* 원하면 데스크탑에서 살짝 확대 */
+    font-size: 14px;
+    margin-left: 80px;
   }
 }
 

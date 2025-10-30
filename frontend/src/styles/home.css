@@ -6,29 +6,37 @@
 .home-hero { @apply mt-8; }
 
 /* ✅ 중앙 초록 박스(배너 패널) — 배경이미지: home.png */
-.hero-panel {
+.hero-panel{
   @apply relative mx-auto rounded-2xl overflow-hidden;
-  width: min(92vw, 1280px);
-  min-height: clamp(260px, 28vw, 420px);
+  width: min(96vw, 1280px);
+  aspect-ratio: 3/1;         /* ← 높이를 비율로 결정 */
+  height: auto;                 /* ← 명시적 height 제거 */
   box-shadow: 0 6px 16px rgba(0,0,0,.12);
-  background: #ffffff; /* 카드 느낌 유지 */
+  background: #fff;
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 0;                /* 내부 스크롤 허용 */
+}
+
+/* 리스트 모드에서 더 높은 패널이 필요하면 여기서만 오버라이드 */
+.hero-panel-yoga{
+  aspect-ratio: 3/1;
 }
 
 /* ✅ home.png: 박스 전체를 가득 채움 */
 .hero-bg {
-  position: absolute;
-  inset: 0;             /* top/right/bottom/left: 0 */
-  width: 100%;
-  height: 100%;
-  object-fit: cover;    /* 가득 채우되 비율 유지 */
-  z-index: 0;
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  object-fit:cover;
+  z-index:0;
 }
 
 /* 내부 콘텐츠(텍스트/그리드)는 배경 위 레이어 */
 .hero-content {
-  position: relative;
-  z-index: 1;
+   position:relative; z-index:1;
   @apply grid items-center gap-8 px-8 py-6;
+  /* 패널 고정 높이 안에서만 배치 */
+  min-height: 0;
 }
 @media (min-width: 768px) {
   .hero-content { grid-template-columns: 1.2fr 1fr; }
@@ -41,7 +49,7 @@
 .hero-girl {
   position: absolute;
   right: 24px;
-  bottom: -210px;
+  bottom: 0px;
   height: clamp(220px, 26vw, 360px);
   object-fit: contain;
   z-index: 2; /* 배경/텍스트 위에 명확히 오게 */
@@ -112,17 +120,22 @@
 }
 
 /* 좌/우 레이아웃 */
-.yoga-grid {
-  display: grid; gap: 16px; padding: 16px 18px;
+.yoga-grid{
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 16px;
+  padding: 16px 18px;
+  height: 100%;      /* << 패널 높이를 꽉 채움 */
+  min-height: 0;     /* << 자식 스크롤 허용 */
 }
 @media (min-width: 768px) {
   .yoga-grid { grid-template-columns: 420px 1fr; gap: 24px; padding: 20px 24px; }
 }
 
 /* 왼쪽 영역 */
-.yoga-left {
-  display: grid; place-items: center;
-}
+.yoga-left{ display:grid; place-items:center; min-height:0; }
+
 .yoga-thumb {
   width: min(280px, 90%); height: auto; object-fit: contain;
   border-radius: 16px;
@@ -134,20 +147,20 @@
 }
 
 /* 오른쪽: 스크롤 영역 */
-.yoga-right {
-  height: 100%;
-  width: 90%;
-  
-  display: flex; flex-direction: column;
+.yoga-right{
+  display:flex; flex-direction:column;
+  min-height:0;      /* << 중요 */
 }
-.yoga-list {
-  /* 패널 안에서만 스크롤 */
-  max-height: clamp(220px, 26vw, 380px);
-  overflow: auto;
-  display: grid; gap: 20px;
-  padding-right: 30px; /* 스크롤바 겹침 방지 */
-  scrollbar-width: none;      /* Firefox */
-  -ms-overflow-style: none;
+
+.yoga-list{
+  /* 헤더/여백을 제외하고 남은 공간만 스크롤 */
+  
+  min-height:0;
+  overflow:auto;
+  display:grid;
+  gap:15px;
+  padding-right: 30px;
+  scrollbar-width:none; -ms-overflow-style:none;
 }
 
 .yoga-list::-webkit-scrollbar { /* Chrome/Safari/Edge */
