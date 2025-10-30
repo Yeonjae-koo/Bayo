@@ -59,7 +59,7 @@
   border-radius:18px;
   background:#111;            /* 레터박스 배경 */
   box-shadow:0 10px 24px rgba(0,0,0,.12);
-  margin-top: 20px;
+  margin-top: 1%;
 }
 
 .vp-video{
@@ -75,29 +75,15 @@
 /* 캔버스 오버레이는 카드 기준 절대배치 */
 .vp-overlay{ position:absolute; inset:0; pointer-events:none; }
 
-/* ===== 피드백 ===== */
-.vp-feedback{
-  min-height: 200px;
-  background:#dbe6d6;
-  border-radius:18px;
-  box-shadow:0 10px 24px rgba(0,0,0,.12);
-  padding:18px 20px 26px;
-  margin-top: 30px;
-  text-align:center;
-  overflow:auto;
-}
-.vp-feedback h3{ color:#6f866b; letter-spacing:.22em; margin:6px 0 10px; }
-.vp-feedback p{ color:#333; line-height:1.7; }
-
 /* ===== 닫기(X) 버튼 ===== */
 .vp-close-in{
   position:absolute;
   /* ⬇️ 그리드 padding 안쪽 좌표 기준으로 여백 확보 */
-  top: clamp(10px, 1.2vw, 16px);
-  right: clamp(10px, 1.2vw, 16px);
+  top: clamp(8px, 1.1vw, 10px);
+  right: clamp(18px, 1.1vw, 10px);
   z-index:5;
   background:#f2a7a7; color:#fff; border:0; border-radius:10px;
-  width:36px; height:36px; font-size:20px; line-height:1;
+  width:30px; height:30px; font-size:15px; line-height:1;
   box-shadow:0 6px 16px rgba(0,0,0,.12);
 }
 .vp-close-in:hover{ opacity:.9; }
@@ -238,4 +224,74 @@
   .warning-toast{ padding-top:8px; }
   .warning-header{ height:44px; font-size:14px; letter-spacing:.18em; }
   .warning-body{ max-height:50vh; }
+}
+
+
+/* ===== 하단 2분할 영역 ===== */
+.vp-bottom{
+  display: grid;
+  height: 240px;
+  gap: 18px;
+  /* 모바일에서는 1열, 데스크탑에서 2열 */
+  grid-template-columns: 1.2fr 0.8fr;
+  align-items: stretch;
+  margin-top: 2%;
+}
+@media (min-width:1024px){
+  .vp-bottom{ grid-template-columns: 1.2fr 0.8fr; }
+}
+
+/* 좌측 포즈 정보 카드 */
+.vp-info{
+  background:#dbe6d6;
+  border-radius:18px;
+  box-shadow:0 10px 24px rgba(0,0,0,.12);
+  padding:18px 20px 16px;
+  overflow:auto;           /* 내용 길면 내부 스크롤 */
+}
+.vp-info__body{
+  display:grid;
+  gap:12px;
+}
+.vp-info__row{
+  display:grid;
+  gap:6px;
+}
+.vp-info__label{
+  display:inline-block;
+  font-size:13px;
+  color:#6b7c69;
+  letter-spacing:.06em;
+}
+.vp-info__value{
+  font-size:12px;
+  line-height:1.6;
+  color:#333;
+  white-space:pre-wrap;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+
+/* 우측 피드백 카드(기존 스타일 약간 보강) */
+.vp-feedback{
+  background:#dbe6d6;
+  border-radius:18px;
+  box-shadow:0 10px 24px rgba(0,0,0,.12);
+  padding:18px 20px 16px;
+  text-align:center;
+  overflow:auto;
+}
+.vp-feedback h3{
+  color:#6f866b;
+  letter-spacing:.22em;
+  margin:10px 0 12px;
+  font-weight:700;
+}
+.vp-feedback p{
+  color:#333; 
+  line-height:1.7; 
+  font-size:12px;
+  white-space:pre-wrap;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
 }

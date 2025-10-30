@@ -279,9 +279,40 @@ export default function VideoPage() {
               </div>
 
               {/* 피드백: 오른쪽 아래 */}
-              <div className="vp-feedback">
-                <h3>FEEDBACK</h3>
-                <p>{detail?.effect_summary ?? "자세를 유지하며 화면을 보고 따라 해보세요."}</p>
+              <div className="vp-bottom">
+                {/* 좌: 포즈 정보 */}
+                <section className="vp-info">
+                  <div className="vp-info__body">
+                    <div className="vp-info__row">
+                      <span className="vp-info__label">POSE</span>
+                      <span className="vp-info__value">
+                        {detail?.pose_name ?? "정보 없음"}
+                      </span>
+                    </div>
+
+                    <div className="vp-info__row">
+                      <span className="vp-info__label">EXPLANATION</span>
+                      <p className="vp-info__value">
+                        {detail?.description?.trim() || "설명 정보가 없습니다."}
+                      </p>
+                    </div>
+
+                    <div className="vp-info__row">
+                      <span className="vp-info__label">EFFECT</span>
+                      <p className="vp-info__value">
+                        {detail?.effect_summary?.trim() || "효과 요약 정보가 없습니다."}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 우: 피드백 */}
+                <section className="vp-feedback">
+                  <h3>FEEDBACK</h3>
+                  <p>
+                    {detail?.effect_summary ?? "자세를 유지하며 화면을 보고 따라 해보세요."}
+                  </p>
+                </section>
               </div>
             </section>
           </div>
