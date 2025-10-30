@@ -1,10 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
-from app.routers import home
 
 # 각 페이지별 라우터 임포트
 from app.routers import home, video, mypage
+from app import ws_pose
 
 # FastAPI 기본 설정
 app = FastAPI(
@@ -32,12 +32,22 @@ app.add_middleware(
 app.include_router(home.router)
 app.include_router(video.router)
 app.include_router(mypage.router)
+app.include_router(ws_pose.router)
 
-# 리다이렉트
+# ws-test용
+print("🧩 Registered routes:")
+for route in app.routes:
+    # WebSocketRoute는 .methods 속성이 없음 → 예외처리 필요
+    methods = getattr(route, "methods", None)
+    if methods:
+        print(route.path, methods)
+    else:
+        print(route.path, "[WebSocket]")
+
+# Redirect
 @app.get("/", include_in_schema=False)
 async def root():
-    #return RedirectResponse(url="/docs")
-    return {"ok": True}
+    return RedirectResponse(url="/docs")
 
 # Health Check
 @app.get("/health", tags=["Health"])

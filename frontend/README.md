@@ -1,10 +1,10 @@
 # Bayo Frontend
 - - -
 ### 설치
-1. cd frontend 하기
+cd frontend 하기
+
 #### 앱 런타임
 npm i react react-dom react-router-dom
-
 npm i @supabase/supabase-js
 
 #### 개발 도구 (Vite + TS)
@@ -18,6 +18,9 @@ npm install axios
 
 #### Youtube
 npm install react-youtube
+
+#### mediapipe
+npm install @mediapipe/pose @mediapipe/camera_utils
 
 ### 실행방법
 npm run dev
