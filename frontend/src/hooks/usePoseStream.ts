@@ -8,7 +8,7 @@ interface PoseStreamOptions {
   userId: string;
   camRef: React.RefObject<HTMLVideoElement | null>;
   overlayRef: React.RefObject<HTMLCanvasElement | null>;
-  wsUrl?: string; // 기본값 ws://localhost:8000/ws/pose
+  wsUrl?: string;
 }
 
 export function usePoseStream({
@@ -30,7 +30,6 @@ export function usePoseStream({
     if (!camRef.current) return;
     if (!poseName) return;
 
-    // WebSocket 연결
     const ws = new WebSocket(`ws://localhost:8000/${wsUrl}`);
     socketRef.current = ws;
 
@@ -38,13 +37,10 @@ export function usePoseStream({
       console.log("WebSocket connected");
       setConnected(true);
     };
-
     ws.onclose = () => {
       console.log("WebSocket disconnected");
       setConnected(false);
     };
-
-    // 서버 → 클라이언트 피드백 수신
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
@@ -55,10 +51,8 @@ export function usePoseStream({
       }
     };
 
-    // Mediapipe Pose 초기화
     const pose = new Pose({
-      locateFile: (file: string) =>
-        `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`,
+      locateFile: (file: string) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`,
     });
     pose.setOptions({
       modelComplexity: 1,
@@ -67,22 +61,47 @@ export function usePoseStream({
       minTrackingConfidence: 0.5,
     });
 
-    // Mediapipe 결과 처리 (프레임 전송)
-    pose.onResults((results) => {
+    // 스켈레톤 그리기 함수
+    function drawPose(results: any) {
       const canvas = overlayRef.current;
-      if (!results.poseLandmarks || !canvas) return;
+      const video = camRef.current;
+      if (!canvas || !video) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "rgba(0, 255, 0, 0.6)";
-      results.poseLandmarks.forEach((p: any) => {
-        ctx.beginPath();
-        ctx.arc(p.x * canvas.width, p.y * canvas.height, 4, 0, 2 * Math.PI);
-        ctx.fill();
-      });
+      const rect = video.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.style.width = `${rect.width}px`;
+      canvas.style.height = `${rect.height}px`;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
 
-      // WebSocket 데이터 전송
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!results.poseLandmarks) return; // 인식 안되면 아무것도 그림 X
+
+      ctx.save();
+      ctx.scale(-dpr, dpr);
+      ctx.translate(-rect.width, 0);
+      ctx.fillStyle = "rgba(0,255,128,0.7)";
+      for (const p of results.poseLandmarks) {
+        ctx.beginPath();
+        ctx.arc(p.x * rect.width, p.y * rect.height, 4, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Mediapipe 결과 처리
+    pose.onResults((results) => {
+      drawPose(results);
+
+      // landmarks가 없으면 전송 스킵
+      if (!Array.isArray(results.poseLandmarks) || results.poseLandmarks.length === 0) {
+        console.warn("⚠️ Pose landmarks not detected - skipping frame");
+        return;
+      }
+
+      // 정상일 때만 전송
       if (socketRef.current?.readyState === WebSocket.OPEN) {
         const payload = {
           ts: Date.now(),
@@ -99,11 +118,9 @@ export function usePoseStream({
       }
     });
 
-    // FPS 제한
+    // 카메라 설정
     const TARGET_FPS = 8;
     let lastFrameTime = 0;
-
-    // 카메라 초기화
     const camera = new cam.Camera(camRef.current, {
       onFrame: async () => {
         const now = performance.now();
@@ -112,18 +129,16 @@ export function usePoseStream({
           await pose.send({ image: camRef.current! });
         }
       },
-      width: 640,
-      height: 480,
+      width: 1280,
+      height: 720,
     });
     camera.start();
 
-    // 정리(cleanup)
     return () => {
       ws.close();
       pose.close();
     };
   }, [poseName, userId, wsUrl]);
 
-  // feedback 상태 반환
   return { wsConnected: connected, feedback };
 }

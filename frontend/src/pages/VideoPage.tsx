@@ -9,7 +9,7 @@ import type { PoseDetail } from "../api/video";
 import YouTube from "react-youtube";
 import { usePoseStream } from "../hooks/usePoseStream";
 
-// ✅ 유튜브 videoId 추출
+// 유튜브 videoId 추출
 function getYouTubeId(url?: string): string | undefined {
   if (!url) return;
   const regExp = /(?:youtu\.be\/|v=|\/embed\/)([A-Za-z0-9_-]{11})/;
@@ -49,7 +49,7 @@ export default function VideoPage() {
   }, []);
   const poseTitle = detail?.sanskrit_name || "";
 
-  // 👇 커스텀 훅 호출
+  // 커스텀 훅 호출
   const { wsConnected } = usePoseStream(
   poseTitle
     ? {
@@ -64,7 +64,7 @@ export default function VideoPage() {
   );
 
 
-  // ✅ 자세 상세 불러오기
+  // 자세 상세 불러오기
   useEffect(() => {
     let alive = true;
     if (!Number.isFinite(numericPoseId) || numericPoseId <= 0) return;
@@ -89,7 +89,7 @@ export default function VideoPage() {
   };
 
   
-  // ✅ 카메라: cameraEnabled === true 일 때만 시작
+  // 카메라: cameraEnabled === true 일 때만 시작
   useEffect(() => {
     if (!cameraEnabled) return;
     let stream: MediaStream | null = null;
@@ -144,7 +144,7 @@ export default function VideoPage() {
   }, []);
   
 
-  // ✅ YouTube Ready / Error
+  // YouTube Ready / Error
   const onYouTubeReady = (event: any) => {
     const player = event.target;
     ytPlayerRef.current = player;
@@ -162,7 +162,7 @@ export default function VideoPage() {
 
   const onYouTubeError = (e: any) => {
     const code = e?.data;
-    console.error("❌ YouTube Error", code);
+    console.error("YouTube Error", code);
   };
 
 
@@ -185,7 +185,7 @@ export default function VideoPage() {
   return (
     
     <div className="lp-container">
-      {/* ✅ Top Toast Overlay: nav보다 위에 겹침 */}
+      {/* Top Toast Overlay: nav보다 위에 겹침 */}
     {warnOpen && (
       <div className="warning-toast">
         <div className="warning__panel">
@@ -278,7 +278,7 @@ export default function VideoPage() {
                 )}
               </div>
 
-              {/* ✅ 피드백: 오른쪽 아래 */}
+              {/* 피드백: 오른쪽 아래 */}
               <div className="vp-feedback">
                 <h3>FEEDBACK</h3>
                 <p>{detail?.effect_summary ?? "자세를 유지하며 화면을 보고 따라 해보세요."}</p>
