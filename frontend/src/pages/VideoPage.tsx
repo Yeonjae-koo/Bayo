@@ -7,6 +7,7 @@ import { supabase } from "../lib/supabase";
 import { fetchPoseDetail} from "../api/video";
 import type { PoseDetail } from "../api/video";
 import YouTube from "react-youtube";
+import { usePoseStream } from "../hooks/usePoseStream";
 
 // ✅ 유튜브 videoId 추출
 function getYouTubeId(url?: string): string | undefined {
@@ -30,6 +31,30 @@ export default function VideoPage() {
   const [loading, setLoading] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [saveErr, setSaveErr] = useState<string | null>(null);
+
+  // WS용 선언
+  const [userId, setUserId] = useState<string>("guest");
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.auth.getUser();
+      if (data?.user?.id) setUserId(data.user.id);
+    })();
+  }, []);
+  const poseTitle = detail?.sanskrit_name || "";
+
+  // 👇 커스텀 훅 호출
+  const { wsConnected } = usePoseStream(
+  poseTitle
+    ? {
+        poseName: poseTitle,
+        userId,
+        camRef,
+        overlayRef,
+        wsUrl: "ws/pose",
+      }
+    : // poseName이 없으면 WS 연결 안함
+      { poseName: "", userId, camRef, overlayRef, wsUrl: "" }
+  );
 
   // 카메라 시작
   useEffect(() => {
