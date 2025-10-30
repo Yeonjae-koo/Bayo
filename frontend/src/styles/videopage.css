@@ -147,9 +147,11 @@
 
 /* ✅ 유튜브 비율 깨짐 방지 */
 .vp-card.vp-youtube {
+  height: auto !important;
+  min-height: 300px !important;
   position: relative;
   width: 100%;
-  padding-top: 56.25%; /* 16:9 */
+  padding-top: 90% !important; 
   overflow: hidden;
   border-radius: 1rem;
 }
