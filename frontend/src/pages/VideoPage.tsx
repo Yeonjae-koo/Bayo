@@ -26,11 +26,18 @@ export default function VideoPage() {
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const ytPlayerRef = useRef<any>(null);
 
-  const [camError, setCamError] = useState<string | null>(null);
   const [detail, setDetail] = useState<PoseDetail | null>(null);
   const [loading, setLoading] = useState(false);
-  const [saveMsg, setSaveMsg] = useState<string | null>(null);
-  const [saveErr, setSaveErr] = useState<string | null>(null);
+  const [camError, setCamError] = useState<string | null>(null);
+
+  // 경고 토스트 & 재생 제어
+  const [warnOpen, setWarnOpen] = useState(true);   // 처음엔 경고 노출
+  const [ytAllowed, setYtAllowed] = useState(false); // 닫기 후 재생 허용
+  const [ytLoops, setYtLoops] = useState(0);         // 끝난 횟수
+  const MAX_LOOPS = 2;
+
+// 카메라 ON 트리거
+  const [cameraEnabled, setCameraEnabled] = useState(false);
 
   // WS용 선언
   const [userId, setUserId] = useState<string>("guest");
@@ -56,25 +63,6 @@ export default function VideoPage() {
       { poseName: "", userId, camRef, overlayRef, wsUrl: "" }
   );
 
-  // 카메라 시작
-  useEffect(() => {
-    let stream: MediaStream | null = null;
-    (async () => {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
-          audio: false,
-        });
-        if (camRef.current) {
-          camRef.current.srcObject = stream;
-          await camRef.current.play().catch(() => {});
-        }
-      } catch (e: any) {
-        setCamError(e?.message ?? "카메라를 시작할 수 없습니다.");
-      }
-    })();
-    return () => stream?.getTracks().forEach((t) => t.stop());
-  }, []);
 
   // ✅ 자세 상세 불러오기
   useEffect(() => {
@@ -100,14 +88,73 @@ export default function VideoPage() {
     await supabase.auth.signOut();
   };
 
+  
+  // ✅ 카메라: cameraEnabled === true 일 때만 시작
+  useEffect(() => {
+    if (!cameraEnabled) return;
+    let stream: MediaStream | null = null;
+
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
+          audio: false,
+        });
+        if (camRef.current) {
+          camRef.current.srcObject = stream;
+          await camRef.current.play().catch(() => {});
+        }
+      } catch (e: any) {
+        setCamError(e?.message ?? "카메라를 시작할 수 없습니다.");
+      }
+    })();
+     return () => {
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, [cameraEnabled]);
+
+
+//오버레이가 비디오 크기에 맞게 따라오도록 리사이즈 훅 추가
+  useEffect(() => {
+    const syncCanvas = () => {
+      const canvas = overlayRef.current;
+      const videoEl = camRef.current;
+      if (!canvas || !videoEl) return;
+
+      const rect = videoEl.getBoundingClientRect();
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+
+      canvas.style.width = `${rect.width}px`;
+      canvas.style.height = `${rect.height}px`;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    syncCanvas();
+    window.addEventListener("resize", syncCanvas);
+    camRef.current?.addEventListener("loadedmetadata", syncCanvas);
+
+    return () => {
+      window.removeEventListener("resize", syncCanvas);
+      camRef.current?.removeEventListener("loadedmetadata", syncCanvas);
+    };
+  }, []);
+  
+
   // ✅ YouTube Ready / Error
   const onYouTubeReady = (event: any) => {
     const player = event.target;
     ytPlayerRef.current = player;
     try {
       player.mute();
-      if (detail?.v_start != null) player.seekTo(detail.v_start, true);
-      player.playVideo();
+      if (ytAllowed) {
+        const startAt = detail?.v_start ?? 0;
+        if (startAt) player.seekTo(startAt, true);
+        player.playVideo();
+      }
     } catch (err) {
       console.warn("YouTube 초기화 실패:", err);
     }
@@ -115,21 +162,47 @@ export default function VideoPage() {
 
   const onYouTubeError = (e: any) => {
     const code = e?.data;
-    const msg =
-      code === 2
-        ? "잘못된 URL 또는 videoId 형식입니다."
-        : code === 5
-        ? "HTML5 플레이어 오류입니다."
-        : code === 100
-        ? "삭제되었거나 비공개 영상입니다."
-        : code === 101 || code === 150
-        ? "이 영상은 퍼가기가 허용되지 않습니다."
-        : "알 수 없는 오류가 발생했습니다.";
-    console.error(`❌ YouTube Error ${code}: ${msg}`);
+    console.error("❌ YouTube Error", code);
+  };
+
+
+  // 경고 닫기 → 유튜브 재생 허용 & 즉시 재생 시도
+  const closeWarn = () => {
+    setWarnOpen(false);
+    setYtAllowed(true);
+    // 이미 준비된 플레이어가 있으면 바로 재생
+    const p = ytPlayerRef.current;
+    if (p) {
+      try {
+        p.mute();
+        const startAt = detail?.v_start ?? 0;
+        if (startAt) p.seekTo(startAt, true);
+        p.playVideo();
+      } catch {}
+    }
   };
 
   return (
+    
     <div className="lp-container">
+      {/* ✅ Top Toast Overlay: nav보다 위에 겹침 */}
+    {warnOpen && (
+      <div className="warning-toast">
+        <div className="warning__panel">
+          <div className="warning-header">
+            WARNING
+          </div>
+          <div className="warning-body">
+            <p className="warning__msg">
+              레퍼런스 동영상이 2회 자동 재생된 뒤 카메라가 켜집니다. 화면 위치를 조정해 주세요.
+            </p>
+            <button className="warning__close" onClick={closeWarn}>OK</button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* NAV */}
       {/* NAV */}
       <nav className="lp-nav">
         <img src="/image/logo.png" alt="Bayo Logo" className="lp-logo" />
@@ -141,29 +214,19 @@ export default function VideoPage() {
         <button onClick={onLogout} className="btn-logout">LOGOUT</button>
       </nav>
 
+
       {/* BODY */}
       <main>
         <div className="vp-wrap">
           <div className="vp-grid">
             <button className="vp-close-in" onClick={() => nav(-1)} aria-label="닫기">✕</button>
 
-            {/* 왼쪽: 카메라 */}
+            {/* 왼쪽: YouTube (원하는 크기 유지: 예시로 640x800 고정 카드) */}
             <section className="vp-pane">
-              <div className="vp-card vp-fixed" style={{ "--w": "640px", "--h": "800px" } as React.CSSProperties}>
-                {camError ? (
-                  <div className="vp-fallback">{camError}</div>
-                ) : (
-                  <>
-                    <video ref={camRef} className="vp-video vp-video--cover vp-video--mirror" playsInline muted />
-                    <canvas ref={overlayRef} className="vp-overlay" />
-                  </>
-                )}
-              </div>
-            </section>
-
-            {/* 오른쪽: YouTube 영상 */}
-            <section className="vp-pane">
-              <div className="vp-card vp-aspect">
+              <div
+                className="vp-card vp-aspect vp-youtube"
+                style={{ "--ratio": "3/4",width: "620px",height: "670px", maxWidth: "100%",  } as React.CSSProperties}
+              >
                 {loading ? null : detail?.video_url ? (
                   <YouTube
                     videoId={getYouTubeId(detail.video_url)}
@@ -178,9 +241,9 @@ export default function VideoPage() {
                         controls: 1,
                         modestbranding: 1,
                         rel: 0,
-                        start: detail.v_start ?? 0,
+                        start: detail?.v_start ?? 0,
                         end:
-                          detail.v_end && detail.v_end > (detail.v_start ?? 0)
+                          detail?.v_end && detail.v_end > (detail?.v_start ?? 0)
                             ? detail.v_end
                             : undefined,
                         origin: window.location.origin,
@@ -191,7 +254,31 @@ export default function VideoPage() {
                   <div className="vp-fallback">영상이 없습니다.</div>
                 )}
               </div>
+            </section>
 
+            {/* 오른쪽: 카메라(위) + 피드백(아래) */}
+            <section className="vp-pane">
+              {/* 카메라 (16:9 비율 카드) */}
+              <div
+                className="vp-card vp-aspect"
+                style={{ "--ratio": "16/9" } as React.CSSProperties}
+              >
+                {camError ? (
+                  <div className="vp-fallback">{camError}</div>
+                ) : (
+                  <>
+                    <video
+                      ref={camRef}
+                      className="vp-video vp-video--contain vp-video--mirror"
+                      playsInline
+                      muted
+                    />
+                    <canvas ref={overlayRef} className="vp-overlay" />
+                  </>
+                )}
+              </div>
+
+              {/* ✅ 피드백: 오른쪽 아래 */}
               <div className="vp-feedback">
                 <h3>FEEDBACK</h3>
                 <p>{detail?.effect_summary ?? "자세를 유지하며 화면을 보고 따라 해보세요."}</p>
