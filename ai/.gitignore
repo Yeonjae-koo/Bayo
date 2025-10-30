@@ -4,11 +4,21 @@ bayo_data/
 tnc/
 # parquet2csv.py 실행시 자동으로 생성되는 폴더
 csvfile/
+csvfile_before/
 # 특정 파일
 data_process/parquet2csv.py
-data_process/plot_pose3d.py
-data_process/confirm.py
+data_process/overlay_3d.py
+feature_extract/ani.py
 
+norm/
+# norm_video : 3D 애니메이션 저장된 폴더
+norm_video/
 skeleton/
-feature/
-angles/
+
+# output_videos " 스켈레톤과 영상이 오버레이된 영상이 저장된 폴더
+output_videos/
+
+
+
+# 아직 코드 확인 안했음
+pose_evaluation/
