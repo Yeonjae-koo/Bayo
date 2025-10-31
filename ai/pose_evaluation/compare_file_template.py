@@ -40,6 +40,9 @@ ANGLE_SPECS = [
   # 몸통 굽힘/측굴
   ("trunk_flexion",  ("vec","hip_to_sc","pelvis_to_head")),
   ("trunk_lateral",  ("vec","hip_to_sc","RH_to_LH")),
+
+  ("hip_flexion_L", (L_SH, L_HIP, L_KN)),  # 왼쪽 허리 굽힘
+  ("hip_flexion_R", (R_SH, R_HIP, R_KN)),  # 오른쪽 허리 굽힘
 ]
 ANGLE_NAMES = [n for n,_ in ANGLE_SPECS]
 
@@ -106,7 +109,7 @@ def compute_angles_one(xyz: np.ndarray) -> np.ndarray:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--templates", default="../pose_templates.json")
-    ap.add_argument("--pose", default="할라사나")
+    ap.add_argument("--pose", default="단다아사나")
     ap.add_argument("--in_file", required=True)   # aligned csv/parquet
     ap.add_argument("--out_csv", default="compare_scores.csv")
     ap.add_argument("--out_z_csv", default=None)  # 옵션: 상위 N 프레임의 각도별 z-score 저장
