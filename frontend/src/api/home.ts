@@ -13,12 +13,12 @@ export type YogaPose = {
   level: "Beginner" | "Intermediate" | "Advanced";
 };
 
-// 오늘이 N일째 접속인지
 export async function fetchUserSummary(userId: string) {
-  const { data } = await api.get<{ today_day_no: number }>(
-    `/api/users/${userId}/summary`
-  );
-  return data;
+  const res = await fetch(`/api/users/${userId}/summary`, {
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error(`summary fetch failed: ${res.status}`);
+  return (await res.json()) as { today_day_no: number };
 }
 
 // 요가 동작 목록 (level 없으면 전체)

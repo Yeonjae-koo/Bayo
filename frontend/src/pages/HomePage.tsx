@@ -6,7 +6,7 @@ import "../styles/home.css";    // 배경/데코/카드 등
 import "../styles/yoga-drawer.css";
 import { supabase } from "../lib/supabase";
 import { useSession } from "../hooks/useSession";  
-
+import { fetchUserSummary } from "../api/home";  
 import type { YogaPose } from "../api/home";
 import Loading from "../components/loading";
 import { fetchYogaPosesCached, revalidateYogaPoses } from "../api/yogaCache";
@@ -64,7 +64,6 @@ export default function HomePage() {
 
  // ✅ 여기서 levelParam을 선언 (아래에서 일관 사용)
   const levelParam = sp.get("level");    // 'beginner' | 'intermediate' | 'advanced' | 'all' | null
-
   const { pathname, search } = useLocation();
   const q = new URLSearchParams(search);
   const hasLevel = !!q.get("level");
@@ -81,7 +80,7 @@ export default function HomePage() {
   const name =
     session?.user?.user_metadata?.name ??
     session?.user?.email ??
-    "사용자";     
+    "";     
 
    // ===== 상태 =====
   const [streak, setStreak] = useState<number | null>(null);
@@ -96,18 +95,19 @@ export default function HomePage() {
   // ===== 데이터 로드 =====
   useEffect(() => {
     let alive = true;
-  (async () => {
-    setLoading(true);
-    try {
-      // 가입일 기준 N일차 계산
-      const iso = session?.user?.created_at;
-      if (iso) {
-        if (alive) setStreak(dayNoFromCreatedAt(iso));
-      } else {
-        // created_at 없으면 표시 비활성(null)
-        if (alive) setStreak(null);
-      }
-
+    (async () => {
+      setLoading(true);
+      try {
+        // 1) 서버에서 로그인 일수(오늘 N일차)를 받아옴
+        if (user?.id) {
+          try {
+            const summary = await fetchUserSummary(user.id);
+            if (alive) setStreak(summary.today_day_no ?? null);
+          } catch {
+            // API 실패 시 표시 비활성
+            if (alive) setStreak(null);
+          }
+        } 
         // 2) 요가 리스트: 캐시 먼저
       const { data, fromCache } = await fetchYogaPosesCached(levelForApi);
       if (alive) {
@@ -241,15 +241,14 @@ export default function HomePage() {
               <div>
                 <p className="home-hero-title">안녕하세요! {name}님</p>
                    <div className="mt-6 flex items-end gap-5">
-                  {streak !== null && (
-                    <span className="streak-number" aria-label={`${streak}일차`}>
-                      {streak}
-                    </span>
-                  )}
-
+                  <span className={`streak-number ${streak === null ? "is-loading" : ""}`}
+                    aria-live="polite"
+                    aria-label={streak !== null ? `${streak}일차` : "일차 계산 중"}>
+                    {streak ?? ""} 
+                  </span>
                   <div className="pb-4">
                     <div className="text-[26px] md:text-[28px] font-light text-black/70">
-                      {streak !== null ? "일차 수련" : ""}
+                      일차 수련
                     </div>
                     <div className="mt-2 text-[20px] md:text-[22px] font-light text-black/60">
                       오늘도 요가를 시작해볼까요?

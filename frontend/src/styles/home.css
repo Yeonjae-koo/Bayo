@@ -213,4 +213,8 @@
 /* (권장) 중복된 .level-title 정의가 있다면 하나만 남기세요.
    예: bottom: 12px 버전과 bottom: 45px 버전이 함께 있으면 마지막 것만 유효합니다. */
 
-   .Loading {margin-top: 30%; margin:20%}
+.Loading {margin-top:30%;}
+
+.streak-number { min-width: 1ch; text-align: right; }
+.streak-number.is-loading { opacity: .4; } /* 로딩 느낌만 주고 싶다면 */
+.pb-4 {margin-top: 15%;}
