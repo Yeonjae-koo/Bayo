@@ -17,7 +17,6 @@ FEEDBACK_INTERVAL = 1      # 피드백 전송 주기 (초)
 VISIBILITY_THRESHOLD = 0.4 # 평균 visibility 기준 (0~1)
 DISTANCE_THRESHOLD = 3.1   # "좋아요" 기준 거리
 
-# Mediapipe Pose 주요 몸통·팔다리 인덱스
 BODY_KEYPOINTS = [
     11, 12, 13, 14, 15, 16,   # 어깨~손목
     23, 24, 25, 26, 27, 28    # 엉덩이~발목
@@ -36,6 +35,12 @@ async def pose_ws(websocket: WebSocket):
     last_feedback = time.time()
     connect_time = datetime.now().strftime("%Y%m%d_%H%M%S")
 
+    final_trigger_time = None   # 좋아요 감지 시점(ts 기준)
+    saved_after_trigger = 0     # 좋아요 이후 저장된 프레임 수
+    final_triggered = False     # 종료 여부
+    final_score = None
+    session_status = "active"
+
     try:
         while True:
             # 1️⃣ 클라이언트로부터 포즈 데이터 수신
@@ -45,32 +50,29 @@ async def pose_ws(websocket: WebSocket):
             pose_name = data.get("pose_name", "unknown")
             user_id = data.get("user_id", "anonymous")
             keypoints = data.get("keypoints", [])
+            ts = data.get("ts", time.time())
 
-            # 2️⃣ 스켈레톤 인식률 확인 (몸통·팔다리 기준)
-            vis_values = [
-                p.get("v", 0) for i, p in enumerate(keypoints)
-                if i in BODY_KEYPOINTS
-            ]
+            # ts 단위 보정 (밀리초 방어)
+            if ts > 1e10:  # 10자리 이상이면 밀리초 단위
+                ts /= 1000.0
+
+            # 2️⃣ 스켈레톤 인식률 확인
+            vis_values = [p.get("v", 0) for i, p in enumerate(keypoints) if i in BODY_KEYPOINTS]
             mean_vis = sum(vis_values) / len(vis_values) if vis_values else 0
 
             if mean_vis < VISIBILITY_THRESHOLD:
-                # 인식 불량 → 피드백만 전송
                 await websocket.send_json({
                     "pose_name": pose_name,
                     "user_id": user_id,
                     "score": 0.0,
                     "feedback": "📸 몸 전체가 보이도록 카메라를 조정해 주세요.",
-                    "ts": data.get("ts", time.time()),
+                    "ts": ts,
                     "visibility": round(mean_vis, 2)
                 })
                 continue
 
-            # 3️⃣ 정상 포즈만 버퍼에 추가
-            row = {
-                "ts": data.get("ts", time.time()),
-                "pose_name": pose_name,
-                "user_id": user_id,
-            }
+            # 3️⃣ 정상 포즈 버퍼에 추가
+            row = {"ts": ts, "pose_name": pose_name, "user_id": user_id}
             for i, p in enumerate(keypoints):
                 row[f"x_{i}"], row[f"y_{i}"], row[f"z_{i}"], row[f"v_{i}"] = (
                     p["x"], p["y"], p["z"], p["v"]
@@ -91,45 +93,98 @@ async def pose_ws(websocket: WebSocket):
                 buffer.clear()
                 last_save = time.time()
 
-                # 정규화 → 각도 → 유사도 분석
-                result = await process_after_save(
-                    fname,
-                    pose_name=pose_name,
-                    compute_angles=True,
-                    compute_similarity=True
-                )
+                # 분석 파이프라인 실행
+                try:
+                    result = await process_after_save(
+                        fname,
+                        pose_name=pose_name,
+                        compute_angles=True,
+                        compute_similarity=True
+                    )
+                except Exception as e:
+                    print(f"[WARN] process_after_save() error: {e}")
+                    result = None
 
                 # 5️⃣ 피드백 및 점수 기록
-                if result and result.get("similarity"):
-                    distance = result["similarity"]["mean_distance"]
-                    feedback = "🟢 좋아요!" if distance < DISTANCE_THRESHOLD else "🔴 나빠요!"
+                if not result or "similarity" not in result:
+                    continue
 
-                    log_entry = {
-                        "timestamp": data.get("ts", time.time()),
-                        "pose_name": pose_name,
-                        "distance": float(distance),
-                        "feedback": feedback,
-                        "visibility": round(mean_vis, 2)
-                    }
-                    score_log.append(log_entry)
+                distance = float(result["similarity"]["mean_distance"])
+                feedback = "🟢 좋아요!" if distance < DISTANCE_THRESHOLD else "🔴 나빠요!"
 
-                    # 실시간 피드백 전송
+                log_entry = {
+                    "timestamp": ts,
+                    "pose_name": pose_name,
+                    "distance": distance,
+                    "feedback": feedback,
+                    "visibility": round(mean_vis, 2)
+                }
+                score_log.append(log_entry)
+
+                # 실시간 피드백 전송
+                await websocket.send_json({
+                    "pose_name": pose_name,
+                    "user_id": user_id,
+                    "score": round(distance, 2),
+                    "feedback": feedback,
+                    "ts": ts,
+                    "visibility": round(mean_vis, 2)
+                })
+                last_feedback = time.time()
+
+                # 좋아요 감지 → 타이머 시작
+                if distance < DISTANCE_THRESHOLD:
+                    if not final_trigger_time:
+                        final_trigger_time = ts
+                        saved_after_trigger = 0
+                        print(f"[TRIGGER] 좋아요 감지 at {ts}")
+                    else:
+                        saved_after_trigger += 1
+                else:
+                    # 나빠요 나오면 리셋 (좋아요 유지 실패)
+                    final_trigger_time = None
+                    saved_after_trigger = 0
+
+            # 6️⃣ 종료 조건: 좋아요 8초 이상 or 7프레임 이상 유지
+            if final_trigger_time and not final_triggered:
+                elapsed = ts - final_trigger_time
+                if (elapsed >= 8) or (saved_after_trigger >= 7):
+                    selected = [r for r in score_log if r["timestamp"] >= final_trigger_time - 1]
+                    final_score = (
+                        sum(r["distance"] for r in selected) / len(selected)
+                        if selected else 0.0
+                    )
+                    frame_count = len(selected)
+                    session_status = "completed"
+
                     await websocket.send_json({
-                        "pose_name": pose_name,
-                        "user_id": user_id,
-                        "score": round(float(distance or 0.0), 2),
-                        "feedback": feedback,
-                        "ts": data.get("ts", time.time()),
-                        "visibility": round(mean_vis, 2)
+                        "session_time": connect_time,
+                        "score": round(final_score, 2),
+                        "status": session_status,
+                        "frame_count": frame_count
                     })
-                    last_feedback = time.time()
 
-            # 6️⃣ 피드백 최소 주기 제한
+                    await cleanup_session(user_id, connect_time, score_log)
+                    final_triggered = True
+                    await websocket.close()
+                    print(f"[CLOSE] {user_id} | {frame_count} frames | score={round(final_score,2)}")
+                    break
+
+            # 7️⃣ 피드백 최소 주기 제한
             if time.time() - last_feedback >= FEEDBACK_INTERVAL:
                 last_feedback = time.time()
 
     except Exception as e:
         print("Client disconnected:", e)
+        session_status = "error"
+        try:
+            await websocket.send_json({
+                "session_time": connect_time,
+                "score": round(final_score or 0.0, 2),
+                "status": session_status,
+            })
+        except:
+            pass
         await cleanup_session(user_id, connect_time, score_log)
 
 
@@ -142,7 +197,7 @@ async def cleanup_session(user_id: str, connect_time: str, score_log: list):
         save_dir = os.path.join("pose_data", "raw", user_id, connect_time)
         os.makedirs(save_dir, exist_ok=True)
 
-        # 1️⃣ 점수 로그 CSV 저장 (그대로)
+        # 1️⃣ 점수 로그 CSV 저장
         if score_log:
             csv_path = os.path.join(save_dir, "score_log.csv")
             with open(csv_path, "w", newline="", encoding="utf-8") as f:
@@ -153,35 +208,20 @@ async def cleanup_session(user_id: str, connect_time: str, score_log: list):
                 writer.writerows(score_log)
             print(f"[SAVE] Score log → {csv_path}")
 
-        # 2️⃣ distance < 3.1 첫 구간 이후 + 7프레임 (총 8개)로 평균 계산
-        first_idx = None
-        for i, r in enumerate(score_log):
-            if r["distance"] < DISTANCE_THRESHOLD:
-                first_idx = i
-                break
-
-        if first_idx is not None:
-            selected = score_log[first_idx:first_idx + 8]
-        else:
-            selected = []
-
+        # 2️⃣ session_summary.json 저장
+        pose_name = score_log[-1]["pose_name"] if score_log else "unknown"
         mean_distance = (
-            sum([r["distance"] for r in selected]) / len(selected)
-            if selected else None
+            sum([r["distance"] for r in score_log]) / len(score_log)
+            if score_log else 0.0
         )
-
-        # 상태 표시: 데이터 부족 시 insufficient_data
-        status = "ok" if len(selected) >= 8 else "insufficient_data"
 
         summary = {
             "user_id": user_id,
-            "pose_name": score_log[-1]["pose_name"] if score_log else None,
+            "pose_name": pose_name,
             "session_time": connect_time,
             "frames_total": len(score_log),
-            "frames_used": len(selected),
-            "mean_distance": round(mean_distance or 0.0, 2),
+            "mean_distance": round(mean_distance, 2),
             "threshold": DISTANCE_THRESHOLD,
-            "status": status,
             "closed_at": datetime.now().isoformat(),
         }
 
@@ -190,7 +230,7 @@ async def cleanup_session(user_id: str, connect_time: str, score_log: list):
             json.dump(summary, f, ensure_ascii=False, indent=2)
         print(f"[SAVE] Summary → {summary_path}")
 
-        # 3️⃣ 중간 산출물 삭제 (.parquet 등)
+        # 3️⃣ 중간 파일 삭제
         deleted = 0
         for f in os.listdir(save_dir):
             if f.endswith(".parquet"):
