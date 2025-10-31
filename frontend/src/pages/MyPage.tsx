@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect  } from "react";
+import { useState, useEffect  } from "react";
 import { useNavigate , useSearchParams } from "react-router-dom";
 import "../styles/landing.css"; 
 import "../styles/mypage.css"; 
@@ -6,6 +6,7 @@ import { supabase } from "../lib/supabase";
 import { useSession } from "../hooks/useSession";
 import { fetchUserPoseScores } from "../api/mypage";
 import type { PoseScoreRow } from "../api/mypage";
+import Loading from "../components/loading";
 
 
 type Row = { pose: string; date: string; score: number };
@@ -152,7 +153,7 @@ export default function MyPage() {
             <h3 className="report-title">REPORT</h3>
 
             {loading ? (
-              <div className="p-4 text-black/60">불러오는 중…</div>
+              <div className="Loading"><Loading /></div>
             ) : errMsg ? (
               <div className="p-4 text-red-600">{errMsg}</div>
             ) : rows.length === 0 ? (

@@ -6,27 +6,28 @@ import "../styles/home.css";    // 배경/데코/카드 등
 import "../styles/yoga-drawer.css";
 import { supabase } from "../lib/supabase";
 import { useSession } from "../hooks/useSession";  
-import { fetchUserSummary, fetchYogaPoses} from "../api/home";
+
 import type { YogaPose } from "../api/home";
+import Loading from "../components/loading";
+import { fetchYogaPosesCached, revalidateYogaPoses } from "../api/yogaCache";
 
 
-function getStreakDays(): number {
-  const KEY = "loginAt";
-  let saved = localStorage.getItem(KEY);
-  if (!saved) {
-    saved = new Date().toISOString().slice(0, 10);
-    localStorage.setItem(KEY, saved);
-  }
-  const toMidnight = (d: Date) => {
-    const x = new Date(d);
-    x.setHours(0, 0, 0, 0);
-    return x.getTime();
-  };
-  const start = new Date(`${saved}T00:00:00`);
-  const today = new Date();
-  const days = Math.floor((toMidnight(today) - toMidnight(start)) / 86_400_000) + 1;
+// ---------유틸: 날짜를 KST 자정으로 보정한 time(ms)----------------------
+function toKstMidnight(d: Date) {
+  // KST로 로컬타임 문자열 → Date 다시 생성해서 자정 기준으로 고정
+  const kstStr = d.toLocaleString("en-US", { timeZone: "Asia/Seoul" });
+  const kst = new Date(kstStr);
+  kst.setHours(0, 0, 0, 0);
+  return kst.getTime();
+}
+
+function dayNoFromCreatedAt(iso: string) {
+  const start = new Date(iso);         // UTC
+  const today = new Date();            // 지금(UTC)
+  const days = Math.floor((toKstMidnight(today) - toKstMidnight(start)) / 86_400_000) + 1;
   return Math.max(1, days);
 }
+// ------------------------------------------------------------------------
 
 
 function levelToApi(levelParam: string | null): "Beginner" | "Intermediate" | "Advanced" | undefined {
@@ -83,41 +84,56 @@ export default function HomePage() {
     "사용자";     
 
    // ===== 상태 =====
-  const [streak, setStreak] = useState<number>(1);
+  const [streak, setStreak] = useState<number | null>(null);
   const [poses, setPoses] = useState<YogaPose[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activePose, setActivePose] = useState<YogaPose | null>(null);
 
   // ✅ 여기서 levelParam 사용
-  const levelImg = useMemo(() => levelImage(levelParam), [levelParam]);
   const levelForApi = useMemo(() => levelToApi(levelParam), [levelParam]);
 
   // ===== 데이터 로드 =====
   useEffect(() => {
     let alive = true;
-    (async () => {
-      setLoading(true);
-      try {
-        // 1) 오늘이 N일째 접속인지 (DB기반)
-        if (user?.id) {
-          const sum = await fetchUserSummary(user.id);
-          if (alive) setStreak(sum.today_day_no ?? 1);
-        } else {
-          if (alive) setStreak(getStreakDays()); // 로그인 전 fallback
-        }
+  (async () => {
+    setLoading(true);
+    try {
+      // 가입일 기준 N일차 계산
+      const iso = session?.user?.created_at;
+      if (iso) {
+        if (alive) setStreak(dayNoFromCreatedAt(iso));
+      } else {
+        // created_at 없으면 표시 비활성(null)
+        if (alive) setStreak(null);
+      }
 
-        // 2) 요가 동작 목록 (현재는 DATA로 렌더하지만, poses도 받아둡니다)
-        const res = await fetchYogaPoses(levelForApi);
-        if (alive) setPoses(res.poses ?? []);
-      } catch (err) {
-        console.error(err);
-      } finally {
+        // 2) 요가 리스트: 캐시 먼저
+      const { data, fromCache } = await fetchYogaPosesCached(levelForApi);
+      if (alive) {
+        setPoses(data.poses ?? []);
+        // 캐시를 썼다면 로딩 스피너는 즉시 끄자
+        setLoading(false);
+      }
+
+      // 3) 캐시였으면 뒤에서 조용히 최신화 (선택)
+      if (fromCache) {
+        revalidateYogaPoses(levelForApi)
+          .then((fresh) => {
+            if (alive) setPoses(fresh.poses ?? []);
+          })
+          .catch(() => {/* 조용히 무시 */});
+      } else {
+        // 신선 데이터였으면 여기서 로딩 종료
         if (alive) setLoading(false);
       }
-    })();
-    return () => { alive = false; };
-  }, [user?.id, levelForApi]);
+    } catch (err) {
+      console.error(err);
+      if (alive) setLoading(false);
+    }
+  })();
+  return () => { alive = false; };
+}, [session?.user?.created_at, levelForApi]);
 
 
   const openEffect = (e: React.MouseEvent, pose: YogaPose) => {
@@ -187,7 +203,7 @@ export default function HomePage() {
 
               <div className="yoga-right yoga-right--narrow">
                 {loading ? (
-                  <div className="p-6 text-black/60">불러오는 중…</div>
+                  <div className="Loading"><Loading /></div>
                 ) : (
                   <ul className="yoga-list">
                     {poses.map((p) => (
@@ -224,10 +240,17 @@ export default function HomePage() {
             <div className="hero-content">
               <div>
                 <p className="home-hero-title">안녕하세요! {name}님</p>
-                <div className="mt-6 flex items-end gap-5">
-                  <span className="streak-number">{streak}</span>
+                   <div className="mt-6 flex items-end gap-5">
+                  {streak !== null && (
+                    <span className="streak-number" aria-label={`${streak}일차`}>
+                      {streak}
+                    </span>
+                  )}
+
                   <div className="pb-4">
-                    <div className="text-[26px] md:text-[28px] font-light text-black/70">일차 수련</div>
+                    <div className="text-[26px] md:text-[28px] font-light text-black/70">
+                      {streak !== null ? "일차 수련" : ""}
+                    </div>
                     <div className="mt-2 text-[20px] md:text-[22px] font-light text-black/60">
                       오늘도 요가를 시작해볼까요?
                     </div>
@@ -248,14 +271,14 @@ export default function HomePage() {
           { title: "고급 요가", img: "/image/Group%2028.png", to: "/home?level=advanced" },
           { title: "전체 요가", img: "/image/Group%2029.png", to: "/home?level=all" },
         ].map((c) => (
-          <a key={c.title} href={c.to} className="level-card">
+          <Link key={c.title} to={c.to} className="level-card">
             <div className="level-frame">
               <div className="level-clip">
                 <img src={c.img} alt={c.title} className="level-img" />
               </div>
               <div className="level-title">{c.title}</div>
             </div>
-          </a>
+          </Link>
         ))}
       </section>
   </div>
