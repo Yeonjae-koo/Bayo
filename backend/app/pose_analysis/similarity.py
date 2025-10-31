@@ -1,6 +1,6 @@
 """
 similarity.py
-- 정렬된 포즈(_aligned.parquet)를 기준으로 포즈별 템플릿({pose_name}.json)과 비교
+- 정렬된 포즈(_aligned.parquet)를 기준으로 포즈별 템플릿(pose_templates.json 내부 {pose_name})과 비교
 - Mahalanobis-like distance (작을수록 유사)
 - 출력: 프레임별 distance, 평균 distance, 상위 N z-score
 """
@@ -12,7 +12,7 @@ import pandas as pd
 from app.pose_analysis.angles import compute_angles_one, _row_to_xyz_any, ANGLE_NAMES
 
 # ---------------- 설정 ----------------
-TEMPLATE_DIR = Path("app/pose_analysis/templates")  # 포즈별 템플릿 저장 폴더
+TEMPLATE_DIR = Path("app/pose_analysis")  # pose_templates.json 저장 폴더
 
 # ---------------- 핵심 함수 ----------------
 def compare_with_template(aligned_path: str, pose_name: str,
@@ -33,25 +33,43 @@ def compare_with_template(aligned_path: str, pose_name: str,
     """
 
     # ---------------- 템플릿 로드 ----------------
-    tpl_path = TEMPLATE_DIR / f"{pose_name}.json"
+    tpl_path = TEMPLATE_DIR / "pose_templates.json"
     if not tpl_path.exists():
-        raise FileNotFoundError(f"❌ Template JSON not found for pose '{pose_name}': {tpl_path}")
+        raise FileNotFoundError(f"pose_templates.json not found: {tpl_path}")
 
-    tpl = json.loads(tpl_path.read_text(encoding="utf-8"))
+    all_tpl = json.loads(tpl_path.read_text(encoding="utf-8"))
+    if pose_name not in all_tpl:
+        raise KeyError(f"Pose '{pose_name}' not found in pose_templates.json")
 
+    tpl = all_tpl[pose_name]
+
+    # 템플릿에서 각도 정보 로드
+    tpl_names = tpl.get("angle_names", [])
     mu = np.array(tpl["mu"], dtype=np.float32)
     sigma = np.array(tpl["sigma_diag"], dtype=np.float32)
-    tpl_names = tpl.get("angle_names", [])
 
-    if tpl_names and tpl_names != ANGLE_NAMES:
-        print(f"[WARN] Angle name mismatch for pose '{pose_name}'")
+    # ANGLE_NAMES 순서에 맞게 정렬 및 누락 각도 보정
+    mu_dict = dict(zip(tpl_names, mu))
+    sigma_dict = dict(zip(tpl_names, sigma))
 
+    aligned_mu, aligned_sigma = [], []
+    for name in ANGLE_NAMES:
+        if name in mu_dict:
+            aligned_mu.append(mu_dict[name])
+            aligned_sigma.append(sigma_dict[name])
+        else:
+            print(f"[INFO] '{name}' not found in template → 기본값 사용 (mu=120, sigma=10)")
+            aligned_mu.append(120.0)
+            aligned_sigma.append(10.0)
+
+    mu = np.array(aligned_mu, dtype=np.float32)
+    sigma = np.array(aligned_sigma, dtype=np.float32)
     sigma = np.maximum(sigma * sigma_scale, sigma_floor)
 
     # ---------------- 입력 파일 로드 ----------------
     p = Path(aligned_path)
     if not p.exists():
-        raise FileNotFoundError(f"❌ Aligned file not found: {aligned_path}")
+        raise FileNotFoundError(f"Aligned file not found: {aligned_path}")
 
     df = pd.read_parquet(p, engine="pyarrow")
 
@@ -89,7 +107,7 @@ def compare_with_template(aligned_path: str, pose_name: str,
         "template_file": str(tpl_path)
     }
 
-    print(f"[OK] Pose '{pose_name}' → Template={tpl_path.name} | mean_d={mean_d:.2f}")
+    print(f"[OK] Pose '{pose_name}' → Template block loaded from pose_templates.json | mean_d={mean_d:.2f}")
     return result
 
 
@@ -113,6 +131,6 @@ if __name__ == "__main__":
         topN=args.topN
     )
 
-    print("\n📊 결과 요약:")
+    print("\n결과 요약:")
     print(f"평균 거리: {result['mean_distance']:.2f}")
     print(f"템플릿 파일: {result['template_file']}")

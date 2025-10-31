@@ -2,7 +2,7 @@
 angles.py
 - 정규화된 3D 포즈(_aligned.parquet)를 입력받아 주요 관절 각도 계산
 - 좌표 기준은 이미 normalize.py에서 방향 정렬된 상태
-- 출력: 각 프레임별 12개 주요 관절 각도를 담은 DataFrame
+- 출력: 각 프레임별 14개 주요 관절 각도를 담은 DataFrame
 """
 
 import numpy as np
@@ -36,6 +36,9 @@ ANGLE_SPECS = [
     # 몸통의 기울기
     ("trunk_flexion", ("vec", "hip_to_sc", "pelvis_to_head")),    # 상하 굽힘
     ("trunk_lateral", ("vec", "hip_to_sc", "RH_to_LH")),          # 좌우 기울기
+
+    ("hip_flexion_L", (L_SH, L_HIP, L_KN)),  # 왼쪽 허리 굽힘
+    ("hip_flexion_R", (R_SH, R_HIP, R_KN)),  # 오른쪽 허리 굽힘
 ]
 
 ANGLE_NAMES = [n for n, _ in ANGLE_SPECS]
