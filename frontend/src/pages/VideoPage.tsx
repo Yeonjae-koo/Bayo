@@ -159,6 +159,18 @@ export default function VideoPage() {
     }
   };
 
+  // 카메라 종료
+  const stopCameraManually = () => {
+    const video = camRef.current;
+    if (video && video.srcObject) {
+      const stream = video.srcObject as MediaStream;
+      stream.getTracks().forEach((t) => t.stop());
+      video.srcObject = null;
+      console.log("Camera manually stopped");
+    }
+  };
+
+
   return (
     <div className="lp-container">
       {/* ⚠️ 경고창 */}
@@ -201,7 +213,7 @@ export default function VideoPage() {
       <main>
         <div className="vp-wrap">
           <div className="vp-grid">
-            <button className="vp-close-in" onClick={() => nav(-1)}>
+            <button className="vp-close-in" onClick={() => {stopCameraManually(); nav(-1);}}>
               ✕
             </button>
 
