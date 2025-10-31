@@ -11,7 +11,6 @@ interface PoseStreamOptions {
   cameraEnabled?: boolean;
 }
 
-// Mediapipe Pose 전역 인스턴스
 let globalPose: Pose | null = null;
 
 export function usePoseStream({
@@ -23,6 +22,7 @@ export function usePoseStream({
   cameraEnabled = false,
 }: PoseStreamOptions) {
   const socketRef = useRef<WebSocket | null>(null);
+  const cameraRef = useRef<cam.Camera | null>(null);
   const [connected, setConnected] = useState(false);
   const [feedback, setFeedback] = useState<{
     pose_name: string;
@@ -30,16 +30,12 @@ export function usePoseStream({
     feedback: string;
   } | null>(null);
 
-  // camera 객체를 밖에서 선언
-  let camera: cam.Camera | null = null;
-
   useEffect(() => {
-    if (!camRef.current) return;
-    if (!poseName) return;
+    if (!camRef.current || !poseName) return;
 
+    // 🔹 WebSocket 연결
     const ws = new WebSocket(`ws://localhost:8000/${wsUrl}`);
     socketRef.current = ws;
-
     ws.onopen = () => setConnected(true);
     ws.onclose = () => setConnected(false);
     ws.onmessage = (event) => {
@@ -48,11 +44,11 @@ export function usePoseStream({
         console.log(`🧘 자세: ${data.pose_name} | 점수: ${data.score} | ${data.feedback}`);
         setFeedback(data);
       } catch (err) {
-        console.error("WebSocket message parse error:", err);
+        console.error("WebSocket parse error:", err);
       }
     };
 
-    // Pose 인스턴스를 전역 재사용
+    // 🔹 Mediapipe Pose 재사용
     if (!globalPose) {
       globalPose = new Pose({
         locateFile: (file: string) =>
@@ -67,8 +63,7 @@ export function usePoseStream({
     }
     const pose = globalPose;
 
-    // 스켈레톤 그리기
-    function drawPose(results: any) {
+    const drawPose = (results: any) => {
       const canvas = overlayRef.current;
       const video = camRef.current;
       if (!canvas || !video) return;
@@ -95,16 +90,12 @@ export function usePoseStream({
         ctx.fill();
       }
       ctx.restore();
-    }
+    };
 
-    // Pose 결과 핸들러
     pose.onResults((results) => {
       drawPose(results);
 
-      if (!Array.isArray(results.poseLandmarks) || results.poseLandmarks.length === 0) {
-        return;
-      }
-
+      if (!results.poseLandmarks?.length) return;
       if (socketRef.current?.readyState === WebSocket.OPEN) {
         const payload = {
           ts: Date.now(),
@@ -121,9 +112,9 @@ export function usePoseStream({
       }
     });
 
-    // 카메라 제어
+    // 카메라 시작
     if (cameraEnabled && camRef.current) {
-      camera = new cam.Camera(camRef.current, {
+      const camera = new cam.Camera(camRef.current, {
         onFrame: async () => {
           await pose.send({ image: camRef.current! });
         },
@@ -131,22 +122,28 @@ export function usePoseStream({
         height: 720,
       });
       camera.start();
+      cameraRef.current = camera; 
     }
 
+    // Cleanup
     return () => {
-      console.log("Cleaning up Pose + Camera + WS...");
+      console.log("🧹 Cleaning up Pose + Camera + WS...");
       try {
+        // WebSocket 닫기
         if (socketRef.current) {
           socketRef.current.close();
           socketRef.current = null;
         }
 
-        const stream = camRef.current?.srcObject as MediaStream | null;
-        if (stream) {
+        // 카메라 스트림 종료
+        const video = camRef.current;
+        if (video?.srcObject) {
+          const stream = video.srcObject as MediaStream;
           stream.getTracks().forEach((t) => t.stop());
-          camRef.current!.srcObject = null;
+          video.srcObject = null;
         }
-        camera = null;
+
+        cameraRef.current = null;
       } catch (err) {
         console.warn("Cleanup error:", err);
       }
