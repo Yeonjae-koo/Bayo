@@ -13,7 +13,7 @@ pose_templates.py — 자동 템플릿 생성 버전
   (그냥 이거만)
   >>> python pose_templates.py
 
-기본 동작:
+기본 동작(예시 - 할라사나의 경우):
   - pose="할라사나"
   - 입력: ../norm/*할라사나*aligned.*
   - 출력: pose_templates.json
@@ -51,6 +51,9 @@ ANGLE_SPECS = [
   ("trunk_flexion", ("vec","hip_to_sc","pelvis_to_head")),
   # 몸통 측면 굽힘
   ("trunk_lateral", ("vec","hip_to_sc","RH_to_LH")),
+
+  ("hip_flexion_L", (L_SH, L_HIP, L_KN)),  # 왼쪽 허리 굽힘
+  ("hip_flexion_R", (R_SH, R_HIP, R_KN)),  # 오른쪽 허리 굽힘
 ]
 ANGLE_NAMES = [n for n,_ in ANGLE_SPECS]
 
@@ -109,6 +112,92 @@ def extract_hold_indices(theta, fps=8):
     mask=speed<thr
     # True인 프레임의 인덱스를 반환
     return np.where(mask)[0]
+# ---------------- hold 감지 (개선판: 헤드 무시 + 형태 게이트) ----------------
+# def extract_hold_indices(theta, fps=8,
+#                          win_s=1.0,          # 분산 윈도우(초)
+#                          min_hold_s=1.0,     # 최소 지속(초)
+#                          quantile_thr=0.4,   # 상위 안정도 비율
+#                          ignore_head_s=1.0,  # 초반 버퍼(초) - 이 구간은 무조건 제외
+#                          gate_deg=12.0,      # 첫 프레임과의 '형태 이탈' 문턱(도)
+#                          gate_len_s=0.25     # 이탈이 연속 지속돼야 하는 최소 시간(초)
+#                          ):
+#     """
+#     theta: (T,K) 각도 시퀀스
+#     - 초반 버퍼(ignore_head_s): 영상 시작부 정지(차렷 등) 제거
+#     - 형태 게이트(gate_deg): 첫 프레임과의 중앙각도 차이가 충분히 벌어지기 전 hold 금지
+#     """
+#     T, K = theta.shape
+#     win = max(3, int(round(win_s * fps)) | 1)  # 홀수 권장
+
+#     # 0) 초반 버퍼 마스크
+#     head_cut = min(T, max(0, int(round(ignore_head_s * fps))))
+#     head_mask = np.zeros(T, dtype=np.uint8)
+#     if head_cut < T:
+#         head_mask[head_cut:] = 1  # 초반 head_cut 프레임은 일단 제외
+
+#     # 1) 속도
+#     dth = np.diff(theta, axis=0, prepend=theta[:1])
+#     speed = np.mean(np.abs(dth), axis=1)              # (T,)
+
+#     # 2) 창 분산
+#     pad = win // 2
+#     Xp = np.pad(theta, ((pad, pad), (0, 0)), mode='edge')
+#     c1 = np.concatenate([np.zeros((1, K), dtype=Xp.dtype), np.cumsum(Xp, axis=0)], axis=0)
+#     c2 = np.concatenate([np.zeros((1, K), dtype=Xp.dtype), np.cumsum(Xp*Xp, axis=0)], axis=0)
+#     sum1 = c1[win:] - c1[:-win]            # (T,K)
+#     sum2 = c2[win:] - c2[:-win]            # (T,K)
+#     m1 = sum1 / win
+#     m2 = sum2 / win
+#     var = np.clip(m2 - m1*m1, 0, None).sum(axis=1)    # (T,)
+
+#     # 3) 안정도 점수 (느리고/저분산일수록 높음)
+#     s_speed = (speed - speed.min()) / (speed.max() - speed.min() + 1e-6)
+#     s_var   = (var   - var.min())   / (var.max()   - var.min()   + 1e-6)
+#     stable_score = 1.0 - 0.6*s_speed - 0.4*s_var
+
+#     # 4) 형태 게이트: 첫 프레임과 '충분히 달라진' 뒤부터 인정
+#     #    → 준비자세(차렷) 구간은 d가 작아도 배제
+#     drift = np.median(np.abs(theta - theta[0][None, :]), axis=1)  # (T,)
+#     gate_len = max(1, int(round(gate_len_s * fps)))
+#     # 연속 gate_len 프레임 이상 drift >= gate_deg 이면 이후부터 True
+#     drift_mask = np.zeros(T, dtype=np.uint8)
+#     run = 0
+#     open_gate_from = T
+#     for t in range(T):
+#         if drift[t] >= gate_deg:
+#             run += 1
+#             if run >= gate_len and open_gate_from == T:
+#                 open_gate_from = t - gate_len + 1
+#         else:
+#             run = 0
+#     if open_gate_from < T:
+#         drift_mask[open_gate_from:] = 1  # 그 지점 이후만 통과
+
+#     # 5) 임계 적용 + 마스크 결합
+#     thr = np.quantile(stable_score, 1.0 - quantile_thr)
+#     base_mask = (stable_score >= thr).astype(np.uint8)
+
+#     # 초반 버퍼 & 형태 게이트 동시 적용
+#     mask = base_mask & head_mask & drift_mask
+
+#     # 6) 최소 지속시간 필터
+#     min_len = max(1, int(round(min_hold_s * fps)))
+#     hold_idx = []
+#     i = 0
+#     while i < T:
+#         if mask[i]:
+#             j = i
+#             while j + 1 < T and mask[j + 1]:
+#                 j += 1
+#             if (j - i + 1) >= min_len:
+#                 hold_idx.extend(range(i, j + 1))
+#             i = j + 1
+#         else:
+#             i += 1
+
+#     return np.array(hold_idx, dtype=int)
+
+
 
 # ---------------- 템플릿 생성 ----------------
 # 중앙값과 MAD를 사용하여 이상치에 크게 영향받지 않는 평균값과 편차를 계산함
@@ -122,7 +211,7 @@ def robust_mu_sigma(angle_stack):
 # ---------------- 메인 ----------------
 def main():
     pose="할라사나"
-    in_glob="../norm/*할라사나*aligned.parquet"
+    in_glob="../norm/할라사나/*할라사나*aligned.parquet"
     templates="../pose_templates.json"
     fps=8
 

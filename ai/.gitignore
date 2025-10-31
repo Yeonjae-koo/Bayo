@@ -14,6 +14,7 @@ feature_extract/ani.py
 pose_evaluation/template_fix_sigma.py
 pose_evaluation/compare_single_frame.py
 pose_evaluation/multipose_classify.py
+pose_evaluation/compare_scores.csv
 pose_evaluation/scores.csv
 pose_evaluation/z_top.csv
 
