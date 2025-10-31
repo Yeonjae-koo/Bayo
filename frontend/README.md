@@ -28,3 +28,6 @@ npm run dev
 ### ㅈㅅ한데 이거 설치했다면
 npm remove @react-oauth/google
 #### 지워주세요!!
+
+####로딩 보고 싶으면 깔기~
+npm i react-spinners --save
