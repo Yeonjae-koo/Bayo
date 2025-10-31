@@ -23,11 +23,18 @@ export function usePoseStream({
 }: PoseStreamOptions) {
   const socketRef = useRef<WebSocket | null>(null);
   const cameraRef = useRef<cam.Camera | null>(null);
+
   const [connected, setConnected] = useState(false);
   const [feedback, setFeedback] = useState<{
     pose_name: string;
     score: number;
     feedback: string;
+  } | null>(null);
+  const [sessionResult, setSessionResult] = useState<{
+    session_time: string;
+    score: number;
+    status: string;
+    frame_count: number;
   } | null>(null);
 
   useEffect(() => {
@@ -36,19 +43,40 @@ export function usePoseStream({
     // 🔹 WebSocket 연결
     const ws = new WebSocket(`ws://localhost:8000/${wsUrl}`);
     socketRef.current = ws;
+
     ws.onopen = () => setConnected(true);
-    ws.onclose = () => setConnected(false);
+    ws.onclose = () => {
+      console.log("🔚 WebSocket closed");
+      setConnected(false);
+    };
+
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        console.log(`🧘 자세: ${data.pose_name} | 점수: ${data.score} | ${data.feedback}`);
-        setFeedback(data);
+
+        // (1) 세션 종료 메시지: session_time + status 존재
+        if (data.session_time && data.status) {
+          console.log(
+            `✅ 세션 종료 (${data.status}) | 점수: ${data.score} | 프레임 수: ${data.frame_count}`
+          );
+          setSessionResult(data);
+          if (socketRef.current?.readyState === WebSocket.OPEN) {
+            socketRef.current.close();
+          }
+        }
+        // (2) 실시간 피드백 메시지
+        else if (data.pose_name) {
+          console.log(
+            `🧘 자세: ${data.pose_name} | 점수: ${data.score} | ${data.feedback}`
+          );
+          setFeedback(data);
+        }
       } catch (err) {
         console.error("WebSocket parse error:", err);
       }
     };
 
-    // 🔹 Mediapipe Pose 재사용
+    // Mediapipe Pose 재사용
     if (!globalPose) {
       globalPose = new Pose({
         locateFile: (file: string) =>
@@ -94,8 +122,8 @@ export function usePoseStream({
 
     pose.onResults((results) => {
       drawPose(results);
-
       if (!results.poseLandmarks?.length) return;
+
       if (socketRef.current?.readyState === WebSocket.OPEN) {
         const payload = {
           ts: Date.now(),
@@ -122,14 +150,13 @@ export function usePoseStream({
         height: 720,
       });
       camera.start();
-      cameraRef.current = camera; 
+      cameraRef.current = camera;
     }
 
     // Cleanup
     return () => {
       console.log("🧹 Cleaning up Pose + Camera + WS...");
       try {
-        // WebSocket 닫기
         if (socketRef.current) {
           socketRef.current.close();
           socketRef.current = null;
@@ -150,5 +177,6 @@ export function usePoseStream({
     };
   }, [poseName, userId, wsUrl, cameraEnabled]);
 
-  return { wsConnected: connected, feedback };
+  // 훅 리턴값에 sessionResult 추가
+  return { wsConnected: connected, feedback, sessionResult };
 }
