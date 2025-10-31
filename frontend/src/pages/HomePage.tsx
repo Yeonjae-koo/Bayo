@@ -94,20 +94,22 @@ export default function HomePage() {
 
   // ===== 데이터 로드 =====
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      setLoading(true);
-      try {
-        // 1) 서버에서 로그인 일수(오늘 N일차)를 받아옴
-        if (user?.id) {
-          try {
-            const summary = await fetchUserSummary(user.id);
-            if (alive) setStreak(summary.today_day_no ?? null);
-          } catch {
-            // API 실패 시 표시 비활성
-            if (alive) setStreak(null);
-          }
-        } 
+  let alive = true;
+  (async () => {
+    setLoading(true);
+    try {
+      // 2. user.id 없으면 streak 비표시로 두고, 포즈 목록만 처리
+      if (!user?.id) {
+        if (alive) setStreak(null);
+      } else {
+        try {
+          const summary = await fetchUserSummary(user.id);
+          const n = Number(summary?.today_day_no);
+          if (alive) setStreak(Number.isFinite(n) ? n : null); // 3.안전 변환
+        } catch {
+          if (alive) setStreak(null);
+        }
+      }
         // 2) 요가 리스트: 캐시 먼저
       const { data, fromCache } = await fetchYogaPosesCached(levelForApi);
       if (alive) {
