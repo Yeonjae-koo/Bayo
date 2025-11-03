@@ -1,0 +1,93 @@
+/* 바깥 반투명 배경 */
+.complete-backdrop{
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.38);
+  display: grid; place-items: center;
+  z-index: 60;
+}
+
+/* 카드 */
+.complete-card{
+  width: min(92vw, 520px);
+  background: #fff;
+  border-radius: 28px;
+  border: 3px solid #7fb6ff;          /* 옅은 파란 테두리(샘플 이미지 느낌) */
+  box-shadow: 0 14px 40px rgba(0,0,0,.15);
+  padding: clamp(24px, 4vw, 40px);
+  text-align: center;
+}
+
+/* 상단 체크 아이콘(원형 테두리 느낌) */
+.complete-icon{
+  width: 104px; height: 104px;
+  margin: 0 auto 12px;
+  border-radius: 999px;
+  border: 6px solid #6b7f67;
+  color: #6b7f67;
+  display: grid; place-items: center;
+  font-size: 52px; font-weight: 700;
+}
+
+/* complete! */
+.complete-title{
+  margin: 6px 0 6px;
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1.1;
+  color: #6b7f67;                      /* 차분한 녹색 */
+  letter-spacing: .02em;
+}
+
+/* 점수 */
+.complete-score-wrap{ margin-top: 6px; }
+.complete-score{
+  font-size: clamp(48px, 9vw, 80px);
+  font-weight: 800;
+  color: #ba3a2f;                      /* 적색 점수 */
+}
+.complete-score .unit{ font-size: .6em; margin-left: .04em; color:#ba3a2f; }
+
+/* 질문 문구 */
+.complete-question{
+  margin: 8px 0 16px;
+  color: #666; font-size: clamp(16px, 2.8vw, 22px);
+}
+
+/* 버튼 영역 */
+.complete-actions{
+  margin-top: 18px;
+  display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+}
+.btn{
+  min-width: 180px;
+  padding: 14px 22px;
+  border-radius: 24px;
+  border: 0;
+  font-size: 18px; font-weight: 700;
+  cursor: pointer;
+  transition: transform .06s ease, box-shadow .2s ease, opacity .2s ease;
+}
+.btn:active{ transform: translateY(1px) scale(.99); }
+
+/* 저장하기(연녹) / 아니오(연적) */
+.btn-confirm{
+  background: #c3d8a3; color:#1b1f12;
+  box-shadow: 0 6px 16px rgba(70,120,60,.25);
+}
+.btn-confirm:disabled{ opacity:.6; cursor:not-allowed; }
+
+.btn-cancel{
+  background: #e98f8a; color:#3a0d0b;
+  box-shadow: 0 6px 16px rgba(170,60,60,.22);
+}
+
+/* 로딩 */
+.complete-loading{
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  color:#555; margin: 8px 0 14px;
+}
+.spinner{
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 3px solid #d0d0d0; border-top-color: #6b7f67;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

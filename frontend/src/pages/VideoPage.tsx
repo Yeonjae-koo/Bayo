@@ -1,5 +1,5 @@
 // src/pages/VideoPage.tsx
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState} from "react";
 import { useNavigate, useParams, NavLink } from "react-router-dom";
 import "../styles/landing.css";
 import "../styles/videopage.css";
@@ -8,6 +8,8 @@ import { fetchPoseDetail } from "../api/video";
 import type { PoseDetail } from "../api/video";
 import YouTube from "react-youtube";
 import { usePoseStream } from "../hooks/usePoseStream";
+import Complete from "../components/Complete";
+
 
 // 유튜브 videoId 추출 함수
 function getYouTubeId(url?: string): string | undefined {
@@ -36,7 +38,12 @@ export default function VideoPage() {
   const [ytLoops, setYtLoops] = useState(0);
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const MAX_LOOPS = 2;
-
+//-----------------------------------
+  // ⬇️ [ADD] 팝업/저장 상태
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const [finalScore, setFinalScore] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+//---------------------------------------
   // Supabase 유저 ID 가져오기
   useEffect(() => {
     (async () => {
@@ -47,7 +54,7 @@ export default function VideoPage() {
 
   // Pose 분석 훅 사용
   const poseName = detail?.sanskrit_name ?? "";
-  const { wsConnected, feedback } = usePoseStream({
+  const { wsConnected, feedback, sessionResult } = usePoseStream({
     poseName,
     userId,
     camRef,
@@ -55,6 +62,17 @@ export default function VideoPage() {
     wsUrl: "ws/pose",
     cameraEnabled,
   });
+  
+    // ⬇️ [ADD] 서버 세션 종료/점수 수신 시 팝업 오픈 (카메라 종료 없음)
+   useEffect(() => {
+    if (!sessionResult) return;
+    if (sessionResult.status === "completed") {
+      const s = Math.max(0, Math.min(100, Number(sessionResult.score) || 0)); // 0~100 클램프
+      setFinalScore(s);
+      setCompleteOpen(true);
+    }
+  }, [sessionResult]);
+
 
   // 자세 상세 정보 불러오기
   useEffect(() => {
@@ -77,7 +95,8 @@ export default function VideoPage() {
       alive = false;
     };
   }, [numericPoseId]);
-
+  
+//--로그아웃--
   const onLogout = async () => {
     await supabase.auth.signOut();
   };
@@ -170,6 +189,42 @@ export default function VideoPage() {
     }
   };
 
+   const handleSaveScore = async () => {
+    if (finalScore == null) return;
+    if (!Number.isFinite(numericPoseId) || numericPoseId <= 0) {
+      alert("포즈 정보가 올바르지 않습니다.");
+      return;
+    }
+    if (!userId || userId === "guest") {
+      alert("로그인이 필요합니다.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const qs = new URLSearchParams({
+        pose_id: String(numericPoseId),
+        score: String(finalScore),
+      });
+      const res = await fetch(
+        `/api/users/${encodeURIComponent(userId)}/pose_scores?${qs}`,
+        { method: "POST" }
+      );
+      if (!res.ok) {
+        const t = await res.text().catch(() => "");
+        throw new Error(t || "save failed");
+      }
+      setCompleteOpen(false);
+    // 🔒 먼저 카메라 정리 → 이동
+      stopCameraManually();
+      nav("/home?level=all");
+    } catch (e) {
+      console.error(e);
+      alert("저장에 실패했어요. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setSaving(false);
+      }
+    };
 
   return (
     <div className="lp-container">
@@ -322,6 +377,22 @@ export default function VideoPage() {
             </section>
           </div>
         </div>
+        {/* ⬇️ [ADD] 완료 팝업 */}
+        <Complete
+          isOpen={completeOpen}
+          score={finalScore ?? undefined}
+          onSave={handleSaveScore}
+          onClose={() => {
+            setCompleteOpen(false);
+            stopCameraManually();       // 🔒 카메라 먼저 끄고
+            nav("/home?level=all");     // ← 요가 선택 페이지로
+          }}
+          saving={saving}
+          titleText="complete!"
+          confirmText="저장하기"
+          cancelText="아니오"
+        />
+
       </main>
     </div>
   );

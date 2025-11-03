@@ -41,6 +41,9 @@ export function usePoseStream({
     if (!camRef.current || !poseName) return;
 
     // 🔹 WebSocket 연결
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const host = window.location.host; // ex) localhost:5173
+    const path = wsUrl.replace(/^\/+/, ""); // 선행 슬래시 제거
     const ws = new WebSocket(`ws://localhost:8000/${wsUrl}`);
     socketRef.current = ws;
 
@@ -142,13 +145,29 @@ export function usePoseStream({
 
     // 카메라 시작
     if (cameraEnabled && camRef.current) {
+      let disposed = false;
+
       const camera = new cam.Camera(camRef.current, {
         onFrame: async () => {
-          await pose.send({ image: camRef.current! });
-        },
+          if (disposed) return;
+
+          const videoEl = camRef.current;
+          if (!videoEl) return;
+          // 🎯 영상 준비 상태/사이즈 검증
+          if (videoEl.readyState < 2 /* HAVE_CURRENT_DATA */) return;
+          if (!videoEl.videoWidth || !videoEl.videoHeight) return;
+
+          try {
+            await pose.send({ image: videoEl });
+          } catch (err) {
+        // pose.send 중에 언마운트/네비게이션이 겹치면 여기로 올 수 있음
+        // 콘솔만 찍고 무시
+        // console.debug("pose.send skipped:", err);
+      }
+    },
         width: 1280,
         height: 720,
-      });
+          });
       camera.start();
       cameraRef.current = camera;
     }
