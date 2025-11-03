@@ -6,18 +6,10 @@ import "../styles/videopage.css";
 import { supabase } from "../lib/supabase";
 import { fetchPoseDetail } from "../api/video";
 import type { PoseDetail } from "../api/video";
-import YouTube from "react-youtube";
 import { usePoseStream } from "../hooks/usePoseStream";
 import Complete from "../components/Complete";
+import YouTubePane from "../components/YouTubePane";
 
-
-// 유튜브 videoId 추출 함수
-function getYouTubeId(url?: string): string | undefined {
-  if (!url) return;
-  const regExp = /(?:youtu\.be\/|v=|\/embed\/)([A-Za-z0-9_-]{11})/;
-  const match = url.match(regExp);
-  return match ? match[1] : undefined;
-}
 
 export default function VideoPage() {
   const { poseId = "" } = useParams();
@@ -35,7 +27,6 @@ export default function VideoPage() {
   // 경고창 / 유튜브 / 카메라 상태
   const [warnOpen, setWarnOpen] = useState(true);
   const [ytAllowed, setYtAllowed] = useState(false);
-  const [ytLoops, setYtLoops] = useState(0);
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const MAX_LOOPS = 2;
 //-----------------------------------
@@ -127,56 +118,6 @@ export default function VideoPage() {
     };
   }, []);
 
-  // 유튜브 플레이어 준비 완료 시
-  const onYouTubeReady = (event: any) => {
-    const player = event.target;
-    ytPlayerRef.current = player;
-    player.mute();
-    if (ytAllowed) {
-      const startAt = detail?.v_start ?? 0;
-      if (startAt) player.seekTo(startAt, true);
-      player.playVideo();
-    }
-  };
-
-  // 유튜브 영상이 끝날 때마다 실행
-  const onYouTubeEnd = () => {
-    setYtLoops((prev) => {
-      const next = prev + 1;
-
-      if (next < MAX_LOOPS) {
-        const p = ytPlayerRef.current;
-        if (p) {
-          const startAt = detail?.v_start ?? 0;
-          p.seekTo(startAt, true);
-          p.playVideo();
-        }
-      } else {
-        setCameraEnabled(true);
-      }
-
-      return next;
-    });
-  };
-
-  const onYouTubeError = (e: any) => {
-    console.error("YouTube Error:", e?.data);
-  };
-
-  // 경고창 닫기 → 유튜브 재생만 시작 (카메라는 안 켜짐)
-  const closeWarn = () => {
-    setWarnOpen(false);
-    setYtAllowed(true);
-    const p = ytPlayerRef.current;
-    if (p) {
-      try {
-        p.mute();
-        const startAt = detail?.v_start ?? 0;
-        if (startAt) p.seekTo(startAt, true);
-        p.playVideo();
-      } catch {}
-    }
-  };
 
   // 카메라 종료
   const stopCameraManually = () => {
@@ -228,36 +169,13 @@ export default function VideoPage() {
 
   return (
     <div className="lp-container">
-      {/* ⚠️ 경고창 */}
-      {warnOpen && (
-        <div className="warning-toast">
-          <div className="warning__panel">
-            <div className="warning-header">WARNING</div>
-            <div className="warning-body">
-              <p className="warning__msg">
-                레퍼런스 영상이 <b>2회 재생된 후</b> 카메라가 자동으로 켜집니다.
-              </p>
-              <button className="warning__close" onClick={closeWarn}>
-                OK
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* NAV */}
       <nav className="lp-nav">
         <img src="/image/logo.png" alt="Bayo Logo" className="lp-logo" />
         <div className="lp-menu">
-          <NavLink to="/home" className="hover:opacity-80">
-            HOME
-          </NavLink>
-          <NavLink to="/home?level=all" className="hover:opacity-80">
-            YOGA
-          </NavLink>
-          <NavLink to="/mypage" className="hover:opacity-80">
-            MYPAGE
-          </NavLink>
+          <NavLink to="/home" className="hover:opacity-80">HOME</NavLink>
+          <NavLink to="/home?level=all" className="hover:opacity-80">YOGA </NavLink>
+          <NavLink to="/mypage" className="hover:opacity-80"> MYPAGE </NavLink>
         </div>
         <button onClick={onLogout} className="btn-logout">
           LOGOUT
@@ -272,52 +190,18 @@ export default function VideoPage() {
               ✕
             </button>
 
-            {/* 왼쪽: YouTube */}
-            <section className="vp-pane">
-              <div
-                className="vp-card vp-aspect vp-youtube"
-                style={
-                  {
-                    "--ratio": "3/4",
-                    width: "620px",
-                    height: "670px",
-                    maxWidth: "100%",
-                  } as React.CSSProperties
-                }
-              >
-                {loading ? (
-                  <div className="vp-fallback">로딩 중...</div>
-                ) : detail?.video_url ? (
-                  <YouTube
-                    videoId={getYouTubeId(detail.video_url)}
-                    onReady={onYouTubeReady}
-                    onEnd={onYouTubeEnd}
-                    onError={onYouTubeError}
-                    opts={{
-                      width: "100%",
-                      height: "100%",
-                      host: "https://www.youtube-nocookie.com",
-                      playerVars: {
-                        autoplay: 0,
-                        controls: 1,
-                        modestbranding: 1,
-                        rel: 0,
-                        start: detail?.v_start ?? 0,
-                        end:
-                          detail?.v_end &&
-                          detail.v_end > (detail?.v_start ?? 0)
-                            ? detail.v_end
-                            : undefined,
-                        origin: window.location.origin,
-                      },
-                    }}
-                  />
-                ) : (
-                  <div className="vp-fallback">영상이 없습니다.</div>
-                )}
-              </div>
-            </section>
-
+            {/* 왼쪽: 유튜브 (분리된 컴포넌트) */}
+            <YouTubePane
+              detail={detail}
+              loading={loading}
+              ytPlayerRef={ytPlayerRef}
+              ytAllowed={ytAllowed}
+              setYtAllowed={setYtAllowed}
+              warnOpen={warnOpen}
+              setWarnOpen={setWarnOpen}
+              setCameraEnabled={setCameraEnabled}
+              MAX_LOOPS={MAX_LOOPS}
+            />
             {/* 오른쪽: 카메라 + 피드백 */}
             <section className="vp-pane">
               <div

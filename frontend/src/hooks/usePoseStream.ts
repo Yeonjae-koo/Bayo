@@ -40,7 +40,7 @@ export function usePoseStream({
   useEffect(() => {
     if (!camRef.current || !poseName) return;
 
-    // 🔹 WebSocket 연결
+    // 🔹 WebSocket 연결 추가(나중 대비)
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
     const host = window.location.host; // ex) localhost:5173
     const path = wsUrl.replace(/^\/+/, ""); // 선행 슬래시 제거
