@@ -35,7 +35,7 @@ async def pose_ws(websocket: WebSocket):
     last_feedback = time.time()
     connect_time = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-    final_trigger_time = None   # 좋아요 감지 시점(ts 기준)
+    final_trigger_time = None   # 좋아요 감지 시 서버 시각
     saved_after_trigger = 0     # 좋아요 이후 저장된 프레임 수
     final_triggered = False     # 종료 여부
     final_score = None
@@ -113,7 +113,7 @@ async def pose_ws(websocket: WebSocket):
                 feedback = "🟢 좋아요!" if distance < DISTANCE_THRESHOLD else "🔴 나빠요!"
 
                 log_entry = {
-                    "timestamp": ts,
+                    "timestamp": time.time(),  # 서버 기준 로그 타임
                     "pose_name": pose_name,
                     "distance": distance,
                     "feedback": feedback,
@@ -132,28 +132,26 @@ async def pose_ws(websocket: WebSocket):
                 })
                 last_feedback = time.time()
 
-                # 좋아요 감지 → 타이머 시작
+                # 좋아요 감지 → 서버 타이머 시작
                 if distance < DISTANCE_THRESHOLD:
                     if not final_trigger_time:
-                        final_trigger_time = ts
+                        final_trigger_time = time.time()  # ✅ 서버 시각 기준
                         saved_after_trigger = 0
-                        print(f"[TRIGGER] 좋아요 감지 at {ts}")
+                        print(f"[TRIGGER] 좋아요 감지 (server_time={final_trigger_time:.2f})")
                     else:
                         saved_after_trigger += 1
-                else:
-                    # 나빠요 나오면 리셋 (좋아요 유지 실패)
-                    final_trigger_time = None
-                    saved_after_trigger = 0
 
-            # 6️⃣ 종료 조건: 좋아요 8초 이상 or 7프레임 이상 유지
+            # 6️⃣ 종료 조건: 좋아요 감지 후 서버 기준 8초 또는 7프레임
             if final_trigger_time and not final_triggered:
-                elapsed = ts - final_trigger_time
-                if (elapsed >= 8) or (saved_after_trigger >= 7):
+                elapsed = time.time() - final_trigger_time  # ✅ 서버 기준 경과 시간
+                if (elapsed > 8.0) or (saved_after_trigger >= 7):
+                    # 최근 프레임 중 trigger 이후 데이터만 사용
                     selected = [r for r in score_log if r["timestamp"] >= final_trigger_time - 1]
-                    final_score = (
-                        sum(r["distance"] for r in selected) / len(selected)
-                        if selected else 0.0
-                    )
+                    if not selected:
+                        print("[WARN] 선택된 프레임이 없어 종료 보류")
+                        continue
+
+                    final_score = sum(r["distance"] for r in selected) / len(selected)
                     frame_count = len(selected)
                     session_status = "completed"
 
