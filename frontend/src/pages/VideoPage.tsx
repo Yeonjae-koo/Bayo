@@ -45,7 +45,7 @@ export default function VideoPage() {
 
   // Pose 분석 훅 사용
   const poseName = detail?.sanskrit_name ?? "";
-  const { wsConnected, feedback, sessionResult } = usePoseStream({
+  const { wsConnected, poseFeedback, angleFeedback, sessionResult } = usePoseStream({
     poseName,
     userId,
     camRef,
@@ -239,10 +239,9 @@ export default function VideoPage() {
                 {/* 실시간 피드백 표시 */}
                 <section className="vp-feedback">
                   <h3>FEEDBACK</h3>
-                  {feedback ? (
-                    <p>
-                      {feedback.feedback} (점수 {feedback.score.toFixed(1)})
-                    </p>
+                  {/* 🧘 포즈 피드백 화면 출력 */}
+                  {poseFeedback ? (
+                    <p>{poseFeedback}</p>
                   ) : (
                     <p>자세를 유지하며 화면을 보고 따라 해보세요.</p>
                   )}
