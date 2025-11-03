@@ -1,5 +1,5 @@
 import { useState, useEffect  } from "react";
-import { useNavigate , useSearchParams } from "react-router-dom";
+import { useNavigate , useSearchParams, NavLink, useLocation } from "react-router-dom";
 import "../styles/landing.css"; 
 import "../styles/mypage.css"; 
 import { supabase } from "../lib/supabase";
@@ -49,6 +49,15 @@ export default function MyPage() {
 
   const pageFromUrl = Math.max(1, Number(sp.get("page") ?? 1) || 1);
   const [page, setPage] = useState(pageFromUrl);
+
+   const { pathname, search } = useLocation();
+  const q = new URLSearchParams(search);
+  const hasLevel = !!q.get("level");
+  
+  const isHomeActive   = pathname === "/home" && !hasLevel;
+  const isYogaActive   = pathname.startsWith("/home/yoga") || (pathname === "/home" && hasLevel);
+  const isMyPageActive = pathname === "/mypage";
+
   
   // 🔹 데이터 로딩
  useEffect(() => {
@@ -116,12 +125,22 @@ export default function MyPage() {
     <div className="lp-container">
       {/* NAV: index.css의 lp-* 재사용 */}
       <nav className="lp-nav">
-        <img src="/image/logo.png" alt="Bayo Logo" className="lp-logo" />
+        <NavLink to="/home" end className={`lp-link ${isHomeActive ? "is-active" : ""}`}>
+        <img src="/image/logo.png" alt="Bayo Logo" className="lp-logo" /></NavLink>
+
         <div className="lp-menu">
-          <a href="/home" className="hover:opacity-80">HOME</a>
-          <a href="/home?level=all" className="hover:opacity-80">YOGA</a>
-          <a href="/mypage" className="hover:opacity-80">MYPAGE</a>
+          {/* ✅ NavLink + 활성 클래스 */}
+          <NavLink to="/home" end className={`lp-link ${isHomeActive ? "is-active" : ""}`}>
+            HOME
+          </NavLink>
+          <NavLink to="/home?level=all" className={`lp-link ${isYogaActive ? "is-active" : ""}`}>
+            YOGA
+          </NavLink>
+          <NavLink to="/mypage" end className={`lp-link ${isMyPageActive ? "is-active" : ""}`}>
+            MYPAGE
+          </NavLink>
         </div>
+
         <button onClick={onLogout} className="btn-logout">LOGOUT</button>
       </nav>
 
