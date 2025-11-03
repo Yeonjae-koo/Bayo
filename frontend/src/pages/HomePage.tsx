@@ -154,7 +154,9 @@ export default function HomePage() {
     <div className="lp-container">
       {/* NAV */}
       <nav className="lp-nav">
-        <img src="/image/logo.png" alt="Bayo Logo" className="lp-logo" />
+        <NavLink to="/home" end className={`lp-link ${isHomeActive ? "is-active" : ""}`}>
+        <img src="/image/logo.png" alt="Bayo Logo" className="lp-logo" /></NavLink>
+        
 
         <div className="lp-menu">
           {/* ✅ NavLink + 활성 클래스 */}
