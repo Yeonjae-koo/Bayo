@@ -35,14 +35,14 @@ app.include_router(mypage.router)
 app.include_router(ws_pose.router)
 
 # ws-test용
-print("🧩 Registered routes:")
+"""print("🧩 Registered routes:")
 for route in app.routes:
     # WebSocketRoute는 .methods 속성이 없음 → 예외처리 필요
     methods = getattr(route, "methods", None)
     if methods:
         print(route.path, methods)
     else:
-        print(route.path, "[WebSocket]")
+        print(route.path, "[WebSocket]")"""
 
 # Redirect
 @app.get("/", include_in_schema=False)

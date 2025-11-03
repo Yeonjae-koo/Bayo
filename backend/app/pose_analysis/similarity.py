@@ -2,10 +2,11 @@
 similarity.py
 - 정렬된 포즈(_aligned.parquet)를 기준으로 포즈별 템플릿(pose_templates.json 내부 {pose_name})과 비교
 - Mahalanobis-like distance (작을수록 유사)
-- 출력: 프레임별 distance, 평균 distance, 상위 N z-score
+- 출력: 프레임별 distance, 평균 distance, 상위 N z-score, μ/σ 포함
 """
 
 import json
+import os
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -13,6 +14,7 @@ from app.pose_analysis.angles import compute_angles_one, _row_to_xyz_any, ANGLE_
 
 # ---------------- 설정 ----------------
 TEMPLATE_DIR = Path("app/pose_analysis")  # pose_templates.json 저장 폴더
+
 
 # ---------------- 핵심 함수 ----------------
 def compare_with_template(aligned_path: str, pose_name: str,
@@ -28,6 +30,9 @@ def compare_with_template(aligned_path: str, pose_name: str,
             "mean_distance": float,
             "frame_scores": [ {frame, distance}, ... ],
             "top_z_scores": [ {frame, angle, z}, ... ],
+            "mu": list,               # 템플릿 평균 각도 (추가)
+            "sigma_diag": list,       # 템플릿 표준편차 (추가)
+            "pose_templates": dict,   # 전체 템플릿 (추가)
             "template_file": str
         }
     """
@@ -104,7 +109,10 @@ def compare_with_template(aligned_path: str, pose_name: str,
         "mean_distance": mean_d,
         "frame_scores": frame_scores,
         "top_z_scores": z_rows,
-        "template_file": str(tpl_path)
+        "mu": mu.tolist(),             
+        "sigma_diag": sigma.tolist(), 
+        "pose_templates": all_tpl, 
+        "template_file": str(tpl_path),
     }
 
     print(f"[OK] Pose '{pose_name}' → Template block loaded from pose_templates.json | mean_d={mean_d:.2f}")

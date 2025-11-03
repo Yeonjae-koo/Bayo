@@ -25,11 +25,9 @@ export function usePoseStream({
   const cameraRef = useRef<cam.Camera | null>(null);
 
   const [connected, setConnected] = useState(false);
-  const [feedback, setFeedback] = useState<{
-    pose_name: string;
-    score: number;
-    feedback: string;
-  } | null>(null);
+  const [poseFeedback, setPoseFeedback] = useState<string | null>(null);
+  const [angleFeedback, setAngleFeedback] = useState<string | null>(null);
+
   const [sessionResult, setSessionResult] = useState<{
     session_time: string;
     score: number;
@@ -40,10 +38,7 @@ export function usePoseStream({
   useEffect(() => {
     if (!camRef.current || !poseName) return;
 
-    // 🔹 WebSocket 연결 추가(나중 대비)
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const host = window.location.host; // ex) localhost:5173
-    const path = wsUrl.replace(/^\/+/, ""); // 선행 슬래시 제거
+    // 🔹 WebSocket 연결
     const ws = new WebSocket(`ws://localhost:8000/${wsUrl}`);
     socketRef.current = ws;
 
@@ -67,12 +62,34 @@ export function usePoseStream({
             socketRef.current.close();
           }
         }
-        // (2) 실시간 피드백 메시지
-        else if (data.pose_name) {
-          console.log(
-            `🧘 자세: ${data.pose_name} | 점수: ${data.score} | ${data.feedback}`
+        // (2) 각도 피드백
+        if (data.feedback && typeof data.feedback === "object" && data.feedback.angle_name) {
+          const f = data.feedback;
+          const msg = `${f.angle_name} ${f.direction} (${f.severity})`;
+          setAngleFeedback(msg);
+          const color =
+            f.severity === "red"
+              ? "color: red"
+              : f.severity === "yellow"
+              ? "color: orange"
+              : "color: green";
+          console.groupCollapsed(
+            `%c🎯 각도 피드백: ${f.angle_name}`,
+            color
           );
-          setFeedback(data);
+          console.log(`🧘 포즈명: ${data.pose_name}`);
+          console.log(`📏 방향: ${f.direction === "more" ? "너무 굽힘" : "너무 펴짐"}`);
+          console.log(`⚙️  심각도: ${f.severity.toUpperCase()}`);
+          if (f.diff !== undefined) console.log(`📐 각도 차이: ${f.diff}°`);
+          if (f.z !== undefined) console.log(`📊 Z-score: ${f.z}`);
+          console.groupEnd();
+          return;
+        }
+        // (3) 일반 점수 피드백
+        if (data.pose_name && typeof data.feedback === "string") {
+          const msg = `${data.feedback} (점수 ${data.score?.toFixed(2)})`;
+          setPoseFeedback(msg);
+          console.log(`🧘 일반 피드백: ${data.pose_name} | ${msg}`);
         }
       } catch (err) {
         console.error("WebSocket parse error:", err);
@@ -145,29 +162,13 @@ export function usePoseStream({
 
     // 카메라 시작
     if (cameraEnabled && camRef.current) {
-      let disposed = false;
-
       const camera = new cam.Camera(camRef.current, {
         onFrame: async () => {
-          if (disposed) return;
-
-          const videoEl = camRef.current;
-          if (!videoEl) return;
-          // 🎯 영상 준비 상태/사이즈 검증
-          if (videoEl.readyState < 2 /* HAVE_CURRENT_DATA */) return;
-          if (!videoEl.videoWidth || !videoEl.videoHeight) return;
-
-          try {
-            await pose.send({ image: videoEl });
-          } catch (err) {
-        // pose.send 중에 언마운트/네비게이션이 겹치면 여기로 올 수 있음
-        // 콘솔만 찍고 무시
-        // console.debug("pose.send skipped:", err);
-      }
-    },
+          await pose.send({ image: camRef.current! });
+        },
         width: 1280,
         height: 720,
-          });
+      });
       camera.start();
       cameraRef.current = camera;
     }
@@ -197,5 +198,5 @@ export function usePoseStream({
   }, [poseName, userId, wsUrl, cameraEnabled]);
 
   // 훅 리턴값에 sessionResult 추가
-  return { wsConnected: connected, feedback, sessionResult };
+  return { wsConnected: connected, poseFeedback, angleFeedback, sessionResult };
 }
