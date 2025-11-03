@@ -191,17 +191,10 @@ export default function VideoPage() {
             </button>
 
             {/* 왼쪽: 유튜브 (분리된 컴포넌트) */}
-            <YouTubePane
-              detail={detail}
-              loading={loading}
-              ytPlayerRef={ytPlayerRef}
-              ytAllowed={ytAllowed}
-              setYtAllowed={setYtAllowed}
-              warnOpen={warnOpen}
-              setWarnOpen={setWarnOpen}
-              setCameraEnabled={setCameraEnabled}
-              MAX_LOOPS={MAX_LOOPS}
-            />
+            <YouTubePane detail={detail} loading={loading} ytPlayerRef={ytPlayerRef}
+              ytAllowed={ytAllowed} setYtAllowed={setYtAllowed}
+              warnOpen={warnOpen} setWarnOpen={setWarnOpen}
+              setCameraEnabled={setCameraEnabled} MAX_LOOPS={MAX_LOOPS}/>
             {/* 오른쪽: 카메라 + 피드백 */}
             <section className="vp-pane">
               <div
