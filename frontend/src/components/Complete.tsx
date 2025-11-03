@@ -46,7 +46,11 @@ isOpen,
   return (
     <div className="complete-backdrop" onMouseDown={onBackdropClick} role="dialog" aria-modal="true">
       <div ref={dialogRef} className="complete-card">
-        <div className="complete-icon" aria-hidden>✔</div>
+        <div className="complete-icon" aria-hidden>
+          <img src="/image/check.png" alt="완료" className="complete-icon"
+          width={104}  height={104} decoding="async" />
+
+        </div>
         <h2 className="complete-title">{titleText}</h2>
 
         <div className="complete-score-wrap" aria-live="polite">
