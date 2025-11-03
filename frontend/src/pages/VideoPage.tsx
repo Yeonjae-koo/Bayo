@@ -171,12 +171,12 @@ export default function VideoPage() {
     <div className="lp-container">
       {/* NAV */}
       <nav className="lp-nav">
-        <NavLink to="/home" className="hover:opacity-80">
+        <NavLink to="/home" onClick={stopCameraManually} className="hover:opacity-80">
         <img src="/image/logo.png" alt="Bayo Logo" className="lp-logo" /></NavLink>
         <div className="lp-menu">
-          <NavLink to="/home" className="hover:opacity-80">HOME</NavLink>
-          <NavLink to="/home?level=all" className="hover:opacity-80">YOGA </NavLink>
-          <NavLink to="/mypage" className="hover:opacity-80"> MYPAGE </NavLink>
+          <NavLink to="/home" onClick={stopCameraManually} className="hover:opacity-80">HOME</NavLink>
+          <NavLink to="/home?level=all" onClick={stopCameraManually} className="hover:opacity-80">YOGA </NavLink>
+          <NavLink to="/mypage" onClick={stopCameraManually} className="hover:opacity-80"> MYPAGE </NavLink>
         </div>
         <button onClick={onLogout} className="btn-logout">
           LOGOUT
