@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import YouTube from "react-youtube";
 import type { PoseDetail } from "../api/video";
+import "../styles/videopage.css";
 
 // 유튜브 videoId 추출 함수 (VideoPage와 동일한 로직 복사)
 function getYouTubeId(url?: string): string | undefined {
@@ -73,6 +74,30 @@ export default function YouTubePane({
     console.error("YouTube Error:", e?.data);
   };
 
+  // [ADD] Skip 버튼 → 즉시 카메라로 전환
+const handleSkip = () => {
+  try {
+    // 경고창 떠 있으면 닫고, 유튜브 재생 허용 상태는 끔
+    setWarnOpen(false);
+    setYtAllowed(false);
+
+    // 유튜브 정지
+    const p = ytPlayerRef.current;
+    if (p && typeof p.pauseVideo === "function") {
+      p.pauseVideo();
+    }
+
+    // 유튜브 루프를 끝난 것으로 간주하고 바로 카메라 켜기
+    setYtLoops(MAX_LOOPS);
+    setCameraEnabled(true);
+  } catch (e) {
+    console.warn("Skip failed:", e);
+    // 그래도 카메라를 켠다(최소 동작 보장)
+    setCameraEnabled(true);
+  }
+};
+
+
   // 경고창 닫기 → 유튜브 재생만 시작 (카메라는 안 켜짐)
   const closeWarn = () => {
     setWarnOpen(false);
@@ -116,10 +141,18 @@ export default function YouTubePane({
               "--ratio": "3/4",
               width: "620px",
               height: "670px",
-              maxWidth: "100%",
+              maxWidth: "100%",position: "relative",
             } as React.CSSProperties
           }
         >
+
+            {!warnOpen && ( <button type="button"className="skip_button"
+            onClick={handleSkip} aria-label="레퍼런스 재생 건너뛰기"
+            title="Skip reference playback">
+            <img src="/image/skip.png"alt="Skip"
+              width={36} height={36} decoding="async"/>
+          </button>
+        )}
           {loading ? (
             <div className="vp-fallback">로딩 중...</div>
           ) : detail?.video_url ? (
