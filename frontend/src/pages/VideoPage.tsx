@@ -265,7 +265,7 @@ export default function VideoPage() {
                <span className="vp-feedback_title">
                 <h3>FEEDBACK</h3>
                </span>
-                {poseFeedback ? <p>{poseFeedback}</p> : <p className = "vp-feedback_text">자세를 유지하며 화면을 보고 따라 해보세요.</p>}
+                {poseFeedback ? <p className="vp-feedback_text">{poseFeedback}</p> : <p className = "vp-feedback_text">자세를 유지하며 화면을 보고 따라 해보세요.</p>}
                 <p className="vp-feedback__status">
                   {wsConnected ? "🟢 실시간 연결됨" : "🔴 연결 안 됨"}
                 </p>
