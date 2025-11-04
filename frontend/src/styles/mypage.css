@@ -108,3 +108,12 @@
 }
 
 .Loading {margin-top:5%;}
+
+.report-head{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:10px;
+}
+.delete-actions{ display: flex; gap: 8px; margin-left: auto;}
+.mp-btn{ background:#506b50; border:0; padding:8px 12px; border-radius:10px; cursor:pointer; color: #fff; font-size: 12px;}
+.mp-btn-danger{ background:#e57373; color:#fff; }
+.mp-btn:disabled{ opacity:.6; cursor:not-allowed; }
