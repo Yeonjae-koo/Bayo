@@ -10,7 +10,7 @@
            md:grid-cols-[minmax(800px,1fr)_626.52px]; }
 
   /* 텍스트는 위로만 살짝, 가로 이동 없음 */
-  .hero-text-offset { @apply -translate-x-[-150px] -translate-y-[200px]; } /* 필요하면 숫자 조절 */
+  .hero-text-offset { @apply -translate-x-[30px] -translate-y-[200px]; } /* 필요하면 숫자 조절 */
 
   /* 타이틀 반응형 크기 */
 h1.hero-title-fixed {
@@ -19,16 +19,16 @@ h1.hero-title-fixed {
   color: var(--color-brand);
 
   /* 임의값은 @apply 쓰지 말고 직접 선언 */
-  font-size: clamp(60px, 10vw,60px) !important; /* 프리플라이트 상속을 확실히 이김 */
+  font-size: clamp(45px, 10vw,45px) !important; /* 프리플라이트 상속을 확실히 이김 */
   line-height: 2;
   letter-spacing: 0.18em;
 }
-  .hero-sub { @apply mt-8 text-[28px] leading-130p5 tracking-3p opacity-60 font-light; }
+  .hero-sub { @apply mt-8 text-[24px] leading-130p5 tracking-3p opacity-60 font-light; }
 
   /* ✅ 중앙으로 끌어당김: 텍스트를 우측으로, 이미지는 좌측으로 */
   .hero-text-pull-center { @apply md:justify-self-end md:pr-8; }
-  .hero-img { @apply w-[626.52px] h-[404.2px] object-contain; }
-  .hero-img-pull-center { @apply md:justify-self-start md:-translate-x-[-120px] md:-translate-y-[70px]; }
+  .hero-img { @apply w-[500.52px] object-contain; }
+  .hero-img-pull-center { @apply md:justify-self-start md:-translate-x-[100px] md:-translate-y-[70px]; }
 }
 
 .btn-login {
