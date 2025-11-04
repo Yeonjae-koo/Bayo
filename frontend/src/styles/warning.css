@@ -1,0 +1,73 @@
+/* 화면 최상단에 고정되는 토스트 */
+.warning-toast{
+  position: fixed;        /* 뷰포트 기준 고정 */
+  top: 0; left: 0; right: 0;
+  z-index: 3000;          /* nav보다 충분히 크게 */
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;      /* 상단 여백 */
+  pointer-events: none;   /* 바탕 클릭 통과 */
+  background: transparent;/* 검정 배경 없음 */
+}
+
+/* 실제 패널만 클릭 가능 */
+.warning__panel{
+  pointer-events: auto;
+  width: clamp(320px, 50vw, 450px);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(0,0,0,.18);
+  background: transparent; /* 외곽 배경 제거 */
+}
+
+/* ===== 헤더/바디 ===== */
+.warning-header{
+  display:flex; align-items:center; 
+  justify-content:center; 
+  gap:8px;
+  height: 50px; 
+  padding: 0 10px;
+  background:#6f866b; 
+  color:#fff;
+  border-bottom:1px solid rgba(0,0,0,.08);
+  letter-spacing:.25em; 
+  font-weight:700; 
+  font-size:20px;
+}
+
+.warning-body{
+  display:grid; 
+  align-items: center;   
+  grid-template-rows:auto 1fr auto;
+  flex-direction: column; 
+  gap:10px; padding:10px;
+  background:#eef5ea;
+  max-height:40vh; overflow:auto;
+}
+
+.warning__msg{ margin:15px; 
+  font-size:13px; 
+  line-height:1.2; 
+  word-break:keep-all; 
+ text-align: center;}
+
+.warning__close{
+  margin: 0 auto;  
+  width:120px; 
+  height:28px; 
+  padding:0 5px; 
+  font-size:12px; font-weight:700; 
+  background:#768E71; 
+  color:#ffff; 
+  border:0; 
+  border-radius:8px; 
+  cursor:pointer;
+}
+.warning__close:hover{ opacity:.9; }
+
+/* 모바일 */
+@media (max-width:420px){
+  .warning-toast{ padding-top:8px; }
+  .warning-header{ height:44px; font-size:14px; letter-spacing:.18em; }
+  .warning-body{ max-height:50vh; }
+}

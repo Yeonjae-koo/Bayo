@@ -8,301 +8,162 @@
   position: relative;
 }
 
-/* ===== 상단 바 ===== */
-.vp-header{
-  display:grid; grid-template-columns:1fr auto; align-items:center;
-  margin-bottom:8px;
-}
-.vp-title{ font-size:15px; color:#506b50; letter-spacing:.08em; }
-.vp-actions{ display:flex; gap:8px; }
-.vp-ghost{ border:0; background:#eef5ea; border-radius:10px; padding:6px 10px; }
-
 /* ===== 본문 그리드 ===== */
 .vp-grid{
-  position:relative;
-  display:grid;
-  grid-template-columns: 1fr;                /* 모바일 1열 */
-  gap: clamp(16px, 2vw, 28px);
-  /* ⬇️ 닫기 버튼과 카드가 겹치지 않도록 여유 패딩 */
+  position: relative;
+  display: grid;
+  gap: clamp(12px, 2vw, 28px);
   padding: clamp(24px, 2.8vw, 40px) clamp(24px, 2.8vw, 40px)
            clamp(20px, 2.4vw, 36px) clamp(24px, 2.8vw, 40px);
-  /*    top/right/bottom/left */
-  height: 95vh;                               /* 초록 박스 높이 (원하면 60~80vh로 조절) */
-  min-height: 0 !important;                   /* 과거 min-height 무력화 */
+  height: 80vh;
+  min-height: 0 !important;
   border-radius: 18px;
   background: #dbe6d6;
   box-shadow: 0 10px 24px rgba(0,0,0,.12) inset;
-  align-items: stretch;
+
+  /* 모바일: 위→아래 */
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "youtube"
+    "camera"
+    "info"
+    "feedback";
 }
 
-/* ≥1024px: 좌우 2열 + 우측(영상/피드백) 레이아웃 */
+/* 데스크톱: 2열 + 2행(왼쪽 유튜브가 세로 2행 span) */
 @media (min-width:1024px){
-  .vp-grid{ grid-template-columns: 1fr 1fr; }
-
-  .vp-pane:nth-child(2){
-    display:grid;
-    grid-template-rows: 2fr 1.5fr; /* 위=영상, 아래=피드백(1 / (2+1) ≈ 30%)*/
-    gap:18px;
-    align-items:stretch;
-    min-height:0;
+  .vp-grid{
+    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 0.4fr));
+    grid-template-rows: minmax(0, 1fr) auto;    /* 위: 카메라(늘어남), 아래: info/feedback(내용 높이) */
+    grid-template-areas:
+      "youtube camera  camera"
+      "youtube info    feedback";
+    align-items: stretch;
   }
 }
 
-/* ===== 그리드 아이템/카드 공통 ===== */
-.vp-pane{ min-height:0; grid-auto-rows:1fr; }
+/* grid-area 배치용 */
+.vp-item{ min-width:0; min-height:0; }
+.vp-youtube-area  { grid-area: youtube; }
+.vp-camera-area   { grid-area: camera; }
+.vp-info-area     { grid-area: info; }
+.vp-feedback-area { grid-area: feedback; }
 
+/* ===== 카드 공통 ===== */
 .vp-card{
-  height:100%;
-  min-height:320px;
-  position:relative;
-  overflow:hidden;
-  border-radius:18px;
-  background:#111;            /* 레터박스 배경 */
-  box-shadow:0 10px 24px rgba(0,0,0,.12);
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #111;
+  box-shadow: 0 10px 24px rgba(0,0,0,.12);
   margin-top: 1%;
+  min-height: 320px;                /* 모바일 가독용 최소 높이 */
+}
+@media (min-width:1024px){
+  .vp-card{ min-height: 0; }        /* 데스크톱에서는 그리드가 높이 주도 */
 }
 
-.vp-video{
-  display:block;
-  width:100%;
-  height:100%;
-}
-
-/* 비율 정확히(레터박스) vs 가득 채우기 */
-.vp-video--contain { object-fit: contain; background: #000; }
+/* 안의 미디어 */
+.vp-video{ display:block; width:100%; height:100%; }
+.vp-video--contain { object-fit: contain; background:#000; }
 .vp-video--cover   { object-fit: cover; }
-
-/* 캔버스 오버레이는 카드 기준 절대배치 */
 .vp-overlay{ position:absolute; inset:0; pointer-events:none; }
 
-/* ===== 닫기(X) 버튼 ===== */
+/* 비율 카드(모바일에서는 유지) */
+.vp-aspect{ aspect-ratio: var(--ratio); width:100%; height:auto; }
+@media (min-width:1024px){
+  .vp-aspect{ aspect-ratio: auto; } /* 데스크톱은 비율 강제 해제 → 그리드 높이 채움 */
+}
+
+/* 유튜브 카드 */
+.vp-card.vp-youtube{
+  /* 모바일: 비율 유지 */
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width:1024px){
+  .vp-youtube-area,
+  .vp-camera-area { align-self: stretch; height: 100%; }
+
+  /* 아이템 내부 래퍼(section.vp-pane)도 높이 확정 */
+  .vp-youtube-area > .vp-pane,
+  .vp-camera-area > .vp-pane { height: 100%; }
+}
+
+@media (min-width:1024px){
+  .vp-card.vp-youtube{
+    aspect-ratio: auto;   /* 데스크톱: 왼쪽 전체 높이 = 오른쪽(위+아래) 합과 같게 */
+    height: 100%;
+  }
+}
+/* 유튜브 iframe 꽉 채우기 */
+.vp-card.vp-youtube iframe{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  object-fit: cover; 
+  z-index: 1; /* 필요시 contain 으로 변경 */
+}
+
+/* 카메라 카드(데스크톱에서 그리드 높이 채움) */
+@media (min-width:1024px){
+  .vp-camera-area .vp-card{ height:100%; }
+  .vp-camera-area .vp-video{ object-fit: cover; } /* 필요시 contain */
+}
+
+
+@media (min-width:1024px){
+  /* info↔feedback 사이만 총 16px 줄이기 (각각 -8px) */
+  .vp-info-area     { margin-right: -10px; }
+  .vp-feedback-area { margin-left:  -10px; }
+}
+/* 하단 두 박스는 자체 스크롤 */
+.vp-info, .vp-feedback{
+  min-height: 0;
+  overflow: auto;
+  background:#dbe6d6;
+  border-radius:18px;
+  box-shadow:0 10px 24px rgba(0,0,0,.12);
+  padding:6%
+
+}
+
+/* 텍스트 */
+.vp-info__body{ display:grid; gap:12px; }
+.vp-info__row{ display:grid; gap:6px; }
+.vp-info__label{ font-size:13px; color:#6b7c69;letter-spacing:.06em; }
+.vp-info__value{
+  font-size:11px; line-height:1.6; color:#333;
+  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere;
+}
+
+/* feedback */
+.vp-feedback_title {font-size:13px; color:#6b7c69; letter-spacing:.06em;  }
+.vp-feedback_text{font-size:11px; line-height:1.6; color:#333;
+  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere; padding: 5px;}
+.vp-feedback__status{font-size:11px; line-height:1.6; color:#333;
+  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere;}
+
+/* 경고/닫기/스킵 등 유틸 */
 .vp-close-in{
   position:absolute;
-  /* ⬇️ 그리드 padding 안쪽 좌표 기준으로 여백 확보 */
   top: clamp(8px, 1.1vw, 10px);
   right: clamp(18px, 1.1vw, 10px);
   z-index:5;
   background:#f2a7a7; color:#fff; border:0; border-radius:10px;
-  width:30px; height:30px; font-size:15px; line-height:1;
+  width:27px; height:27px; font-size:15px; line-height:1;
   box-shadow:0 6px 16px rgba(0,0,0,.12);
 }
 .vp-close-in:hover{ opacity:.9; }
 
-/* ===== 카드 안에서 비디오를 비율/픽셀로 제어 (옵션) ===== */
-/* 비율 고정: 카드(.vp-card)에 부여 */
-.vp-aspect{ aspect-ratio: var(--ratio); width:100%; height:auto; }
-
-/* 정확 픽셀 고정: 카드(.vp-card)에 부여 */
-.vp-fixed{ width: var(--w); height: var(--h); }
-
-/* 고정/비율 카드에서도 자식 미디어는 100% 맞춤 */
-.vp-card .vp-video, .vp-card .vp-overlay{ width:100%; height:100%; }
-
-/* ===== 카메라 실패 ===== */
-.vp-fallback{
-  display:grid; place-items:center; height:100%; color:#6b7c69;
-  background: repeating-linear-gradient(45deg,#f5f7f4,#f5f7f4 10px,#eef3ec 10px,#eef3ec 20px);
-}
-
-
-.effect-text {
-  font-size: 15px;         /* ≈ 15px */
-  line-height: 1.6;        /* 가독성 */
-  white-space: pre-wrap;   /* \n 줄바꿈 유지 + 자동 줄바꿈 허용 */
-  word-break: keep-all;    /* 한국어 단어 중간 분리 최소화 */
-  overflow-wrap: anywhere; /* 너무 긴 단어/URL도 박스 안에서 줄바꿈 */
-}
-
-/* 상세 설명이 길 때 여백(선택) */
-.effect-text--detail {
-  margin-top: 8px;
-}
-
-/* 드로어 본문이 넘치면 스크롤 (선택) */
-.effect-body {
-  max-height: 60vh;        /* 필요에 맞게 조절 */
-  overflow: auto;          /* 내용이 길면 스크롤 */
-}
-
-.vp-video--mirror {
-  transform: scaleX(-1);
-  /* Safari 등에서 변형 기준이 어긋나지 않도록 */
-  transform-origin: center;
-}
-
-
-/* ✅ 유튜브 비율 깨짐 방지 */
-.vp-card.vp-youtube {
-  position: relative;
-  aspect-ratio: 3 / 4;   /* ← 비율 고정 */
-  width: 620px;          /* 필요하면 clamp/퍼센트로 바꿔도 OK */
-  max-width: 100%;
-  height: auto;          /* 🔑 .vp-card의 height:100% 무력화 */
-  min-height: 0;         /* 🔑 .vp-card의 min-height 무력화 */
-  overflow: hidden;
-  border-radius: 1rem;
-  padding-top: 0 !important; /* 기존 패딩-핵 제거 */
-}
-
-/* ✅ YouTube iframe을 꽉 채우기 */
-.vp-card.vp-aspect iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* 화면 최상단에 고정되는 토스트 */
-.warning-toast{
-  position: fixed;        /* 뷰포트 기준 고정 */
-  top: 0; left: 0; right: 0;
-  z-index: 3000;          /* nav보다 충분히 크게 */
-  display: flex;
-  justify-content: center;
-  padding-top: 12px;      /* 상단 여백 */
-  pointer-events: none;   /* 바탕 클릭 통과 */
-  background: transparent;/* 검정 배경 없음 */
-}
-
-/* 실제 패널만 클릭 가능 */
-.warning__panel{
-  pointer-events: auto;
-  width: clamp(320px, 50vw, 450px);
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 10px 24px rgba(0,0,0,.18);
-  background: transparent; /* 외곽 배경 제거 */
-}
-
-/* ===== 헤더/바디 ===== */
-.warning-header{
-  display:flex; align-items:center; 
-  justify-content:center; 
-  gap:8px;
-  height: 50px; 
-  padding: 0 10px;
-  background:#6f866b; 
-  color:#fff;
-  border-bottom:1px solid rgba(0,0,0,.08);
-  letter-spacing:.25em; 
-  font-weight:700; 
-  font-size:20px;
-}
-
-.warning-body{
-  display:grid; 
-  align-items: center;   
-  grid-template-rows:auto 1fr auto;
-  flex-direction: column; 
-  gap:10px; padding:10px;
-  background:#eef5ea;
-  max-height:40vh; overflow:auto;
-}
-
-.warning__msg{ margin:15px; 
-  font-size:13px; 
-  line-height:1.2; 
-  word-break:keep-all; 
- text-align: center;}
-
-.warning__close{
-  margin: 0 auto;  
-  width:120px; 
-  height:28px; 
-  padding:0 5px; 
-  font-size:12px; font-weight:700; 
-  background:#768E71; 
-  color:#ffff; 
-  border:0; 
-  border-radius:8px; 
-  cursor:pointer;
-}
-.warning__close:hover{ opacity:.9; }
-
-/* 모바일 */
-@media (max-width:420px){
-  .warning-toast{ padding-top:8px; }
-  .warning-header{ height:44px; font-size:14px; letter-spacing:.18em; }
-  .warning-body{ max-height:50vh; }
-}
-
-
-/* ===== 하단 2분할 영역 ===== */
-.vp-bottom{
-  display: grid;
-  height: 240px;
-  gap: 18px;
-  /* 모바일에서는 1열, 데스크탑에서 2열 */
-  grid-template-columns: 1.2fr 0.8fr;
-  align-items: stretch;
-  margin-top: 2%;
-}
-@media (min-width:1024px){
-  .vp-bottom{ grid-template-columns: 1.2fr 0.8fr; }
-}
-
-/* 좌측 포즈 정보 카드 */
-.vp-info{
-  background:#dbe6d6;
-  border-radius:18px;
-  box-shadow:0 10px 24px rgba(0,0,0,.12);
-  padding:18px 20px 16px;
-  overflow:auto;           /* 내용 길면 내부 스크롤 */
-}
-.vp-info__body{
-  display:grid;
-  gap:12px;
-}
-.vp-info__row{
-  display:grid;
-  gap:6px;
-}
-.vp-info__label{
-  display:inline-block;
-  font-size:13px;
-  color:#6b7c69;
-  letter-spacing:.06em;
-}
-.vp-info__value{
-  font-size:12px;
-  line-height:1.6;
-  color:#333;
-  white-space:pre-wrap;
-  word-break:keep-all;
-  overflow-wrap:anywhere;
-}
-
-/* 우측 피드백 카드(기존 스타일 약간 보강) */
-.vp-feedback{
-  background:#dbe6d6;
-  border-radius:18px;
-  box-shadow:0 10px 24px rgba(0,0,0,.12);
-  padding:18px 20px 16px;
-  text-align:center;
-  overflow:auto;
-}
-.vp-feedback h3{
-  color:#6f866b;
-  letter-spacing:.22em;
-  margin:10px 0 12px;
-  font-weight:700;
-}
-.vp-feedback p{
-  color:#333; 
-  line-height:1.7; 
-  font-size:12px;
-  white-space:pre-wrap;
-  word-break:keep-all;
-  overflow-wrap:anywhere;
-}
 .skip_button{
   position: absolute;
   top: 50%;
-  right: 12px;                 /* 필요 시 여백 조절 */
-  transform: translateY(-50%); /* 수직 중앙 정렬 */
-  z-index: 3;
+  right: 12px;
+  transform: translateY(-50%);
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 20px;
@@ -312,3 +173,5 @@
   cursor: pointer;
 }
 .skip_button img{ display:block; }
+.skip_button:hover{ opacity:.9; }
+
