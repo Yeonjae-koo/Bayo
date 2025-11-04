@@ -35,6 +35,35 @@ export function usePoseStream({
     frame_count: number;
   } | null>(null);
 
+  // 🔊 시작 사운드 오디오 ref (한 번만 재생)
+  const startSoundRef = useRef<HTMLAudioElement | null>(null);
+  const startedSoundOnceRef = useRef(false);
+
+  //------ 오디오 준비 (마운트 시 1회)--------------
+  useEffect(() => {
+    startSoundRef.current = new Audio("/sound/zen-tone-high-202554.mp3");
+    // 필요하면 볼륨/프리로드 설정
+    startSoundRef.current.preload = "auto";
+    startSoundRef.current.volume = 1.0;
+    return () => {
+      if (startSoundRef.current) {
+        startSoundRef.current.pause();
+        startSoundRef.current.src = "";
+        startSoundRef.current = null;
+      }
+    };
+  }, []);
+
+  const playStartSoundOnce = () => {
+    if (startedSoundOnceRef.current) return;
+    startedSoundOnceRef.current = true;
+    startSoundRef.current?.play().catch(() => {
+      // 사용자 상호작용 전에 재생 시도하면 막힐 수 있음 → 조용히 무시
+      // (경고창 OK/버튼 클릭 등 사용자 제스처 이후에는 잘 재생됨)
+    });
+  };
+
+//------- 웹소켓 설정------------
   useEffect(() => {
     if (!camRef.current || !poseName) return;
 
@@ -67,6 +96,7 @@ export function usePoseStream({
           const f = data.feedback;
           const msg = `${f.angle_name} ${f.direction} (${f.severity})`;
           setAngleFeedback(msg);
+
           const color =
             f.severity === "red"
               ? "color: red"
@@ -89,6 +119,10 @@ export function usePoseStream({
         if (data.pose_name && typeof data.feedback === "string") {
           const msg = `${data.feedback} (점수 ${data.score?.toFixed(2)})`;
           setPoseFeedback(msg);
+
+           // 🔊 조건: '좋아요' 문구 포함이거나, "첫 피드백"이면 재생
+           if (/좋아요!/.test(data.feedback)) {playStartSoundOnce();  }
+
           console.log(`🧘 일반 피드백: ${data.pose_name} | ${msg}`);
         }
       } catch (err) {
