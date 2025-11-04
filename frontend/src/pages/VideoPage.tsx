@@ -35,6 +35,23 @@ export default function VideoPage() {
   const [finalScore, setFinalScore] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 //---------------------------------------
+  //종료 사운드 추가
+  const endSoundRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    // 종료 사운드 준비
+    endSoundRef.current = new Audio("/sound/zen-tone-high-202554.mp3");
+    endSoundRef.current.preload = "auto";
+    endSoundRef.current.volume = 1.0;
+    return () => {
+      if (endSoundRef.current) {
+        endSoundRef.current.pause();
+        endSoundRef.current.src = "";
+        endSoundRef.current = null;
+      }
+    };
+  }, [])
+//---------------------------------
   // Supabase 유저 ID 가져오기
   useEffect(() => {
     (async () => {
@@ -60,6 +77,9 @@ export default function VideoPage() {
     if (sessionResult.status === "completed") {
       const s = Math.max(0, Math.min(100, Number(sessionResult.score) || 0)); // 0~100 클램프
       setFinalScore(s);
+
+       endSoundRef.current?.play().catch(() => {});
+       
       setCompleteOpen(true);
     }
   }, [sessionResult]);

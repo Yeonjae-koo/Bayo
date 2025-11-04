@@ -1,5 +1,5 @@
 // src/components/YouTubePane.tsx
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import YouTube from "react-youtube";
 import type { PoseDetail } from "../api/video";
 import "../styles/videopage.css";
@@ -37,6 +37,13 @@ export default function YouTubePane({
 }: Props) {
   const [ytLoops, setYtLoops] = useState(0);
   const localPlayerReady = useRef(false);
+  const [camEnableReq, setCamEnableReq] = useState(false);
+
+  useEffect(() => {
+  if (!camEnableReq) return;
+  setCameraEnabled(true);   // 부모 state 업데이트
+  setCamEnableReq(false);   // 플래그 리셋
+}, [camEnableReq, setCameraEnabled]);
 
   // 유튜브 준비
   const onYouTubeReady = (event: any) => {
@@ -64,7 +71,7 @@ export default function YouTubePane({
           p.playVideo();
         }
       } else {
-        setCameraEnabled(true);
+        setCamEnableReq(true); 
       }
       return next;
     });
@@ -89,11 +96,11 @@ const handleSkip = () => {
 
     // 유튜브 루프를 끝난 것으로 간주하고 바로 카메라 켜기
     setYtLoops(MAX_LOOPS);
-    setCameraEnabled(true);
+    setCamEnableReq(true); 
   } catch (e) {
     console.warn("Skip failed:", e);
     // 그래도 카메라를 켠다(최소 동작 보장)
-    setCameraEnabled(true);
+    setCamEnableReq(true); 
   }
 };
 
@@ -113,6 +120,7 @@ const handleSkip = () => {
     }
   };
 
+  
   return (
     <>
       {/* ⚠️ 경고창 */}
@@ -140,7 +148,7 @@ const handleSkip = () => {
             {
               "--ratio": "3/4",
               width: "620px",
-              height: "670px",
+              height: "650px",
               maxWidth: "100%",position: "relative",
             } as React.CSSProperties
           }

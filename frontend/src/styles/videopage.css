@@ -133,13 +133,15 @@
 
 /* ✅ 유튜브 비율 깨짐 방지 */
 .vp-card.vp-youtube {
-  height: auto !important;
-  min-height: 300px !important;
   position: relative;
-  width: 100%;
-  padding-top: 90% !important; 
+  aspect-ratio: 3 / 4;   /* ← 비율 고정 */
+  width: 620px;          /* 필요하면 clamp/퍼센트로 바꿔도 OK */
+  max-width: 100%;
+  height: auto;          /* 🔑 .vp-card의 height:100% 무력화 */
+  min-height: 0;         /* 🔑 .vp-card의 min-height 무력화 */
   overflow: hidden;
   border-radius: 1rem;
+  padding-top: 0 !important; /* 기존 패딩-핵 제거 */
 }
 
 /* ✅ YouTube iframe을 꽉 채우기 */
@@ -297,8 +299,9 @@
 }
 .skip_button{
   position: absolute;
-  top: min(27vh, 27vh);
-  right: 10px;
+  top: 50%;
+  right: 12px;                 /* 필요 시 여백 조절 */
+  transform: translateY(-50%); /* 수직 중앙 정렬 */
   z-index: 3;
   display: grid;
   place-items: center;
@@ -306,8 +309,6 @@
   height: 40px;
   border: 0;
   border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(0,0,0,.15);
   cursor: pointer;
 }
-.skip_button:active{ transform: translateY(1px); }
 .skip_button img{ display:block; }
