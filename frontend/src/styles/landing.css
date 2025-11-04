@@ -28,7 +28,7 @@ h1.hero-title-fixed {
   /* ✅ 중앙으로 끌어당김: 텍스트를 우측으로, 이미지는 좌측으로 */
   .hero-text-pull-center { @apply md:justify-self-end md:pr-8; }
   .hero-img { @apply w-[500.52px] object-contain; }
-  .hero-img-pull-center { @apply md:justify-self-start md:-translate-x-[100px] md:-translate-y-[70px]; }
+  .hero-img-pull-center { @apply md:justify-self-start md:-translate-x-[40px] md:-translate-y-[70px]; }
 }
 
 .btn-login {
