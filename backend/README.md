@@ -1,6 +1,7 @@
 # Bayo Backend
 
 ## 📁 프로젝트 폴더 구조
+<span style="color:#2aa198;">```plaintext</span>
 backend/
 ├── app/
 │   ├── __init__.py
@@ -46,7 +47,7 @@ backend/
 ├── requirements.txt                 # Python 의존성 목록 (fastapi, mediapipe, pyarrow 등)
 ├── .env                             # 환경 변수 (API 키, 포트 등)
 └── README.md                        # 프로젝트 설명 및 실행 가이드
-
+<span style="color:#2aa198;">```</span>
 
 ## 🎈 패키지 설치
 pip install -r requirements.txt
