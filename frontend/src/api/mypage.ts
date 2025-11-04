@@ -21,3 +21,15 @@ export async function fetchUserPoseScores(userId: string) {
   return data;
 }
 
+// --delete 설정
+export async function deletePoseScore(userId: string, scoreId: number) {
+  const res = await fetch(
+    `/api/users/${encodeURIComponent(userId)}/pose_scores/${scoreId}`,
+    { method: "DELETE" }
+  );
+  if (!res.ok) {
+    const t = await res.text().catch(() => "");
+    throw new Error(t || "Delete failed");
+  }
+  return res.json(); // { success: true, deleted_score_id: ... }
+}
