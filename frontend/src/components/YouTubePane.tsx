@@ -141,57 +141,46 @@ const handleSkip = () => {
       )}
 
       {/* 왼쪽: YouTube */}
-      <section className="vp-pane">
-        <div
-          className="vp-card vp-aspect vp-youtube"
-          style={
-            {
-              "--ratio": "3/4",
-              
-              height: "575px",
-              maxWidth: "100%",position: "relative",
-            } as React.CSSProperties
-          }
-        >
+     <section className="vp-pane">
+      <div className="vp-card vp-youtube">
+        {loading ? (
+          <div className="vp-fallback">로딩 중...</div>
+        ) : detail?.video_url ? (
+          <YouTube
+            videoId={getYouTubeId(detail.video_url)}
+            onReady={onYouTubeReady}
+            onEnd={onYouTubeEnd}
+            onError={onYouTubeError}
+            opts={{
+              width: "100%",
+              height: "100%",
+              host: "https://www.youtube-nocookie.com",
+              playerVars: {
+                autoplay: 0, controls: 1, modestbranding: 1, rel: 0,
+                start: detail?.v_start ?? 0,
+                end: detail?.v_end && detail.v_end > (detail?.v_start ?? 0) ? detail.v_end : undefined,
+                origin: window.location.origin,
+              },
+            }}
+          />
+        ) : (
+          <div className="vp-fallback">영상이 없습니다.</div>
+        )}
 
-            {!warnOpen && ( <button type="button"className="skip_button"
-            onClick={handleSkip} aria-label="레퍼런스 재생 건너뛰기"
-            title="Skip reference playback">
-            <img src="/image/skip.png"alt="Skip"
-              width={36} height={36} decoding="async"/>
+        {/* ⬇️ YouTube 다음에 버튼 배치 */}
+        {!warnOpen && (
+          <button
+            type="button"
+            className="skip_button"
+            onClick={handleSkip}
+            aria-label="레퍼런스 재생 건너뛰기"
+            title="Skip reference playback"
+          >
+            <img src="/image/skip.png" alt="Skip" width={36} height={36} decoding="async" />
           </button>
         )}
-          {loading ? (
-            <div className="vp-fallback">로딩 중...</div>
-          ) : detail?.video_url ? (
-            <YouTube
-              videoId={getYouTubeId(detail.video_url)}
-              onReady={onYouTubeReady}
-              onEnd={onYouTubeEnd}
-              onError={onYouTubeError}
-              opts={{
-                width: "100%",
-                height: "100%",
-                host: "https://www.youtube-nocookie.com",
-                playerVars: {
-                  autoplay: 0,
-                  controls: 1,
-                  modestbranding: 1,
-                  rel: 0,
-                  start: detail?.v_start ?? 0,
-                  end:
-                    detail?.v_end && detail.v_end > (detail?.v_start ?? 0)
-                      ? detail.v_end
-                      : undefined,
-                  origin: window.location.origin,
-                },
-              }}
-            />
-          ) : (
-            <div className="vp-fallback">영상이 없습니다.</div>
-          )}
-        </div>
-      </section>
+      </div>
+    </section>
     </>
   );
 }

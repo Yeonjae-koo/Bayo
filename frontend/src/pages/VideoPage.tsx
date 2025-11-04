@@ -9,6 +9,7 @@ import type { PoseDetail } from "../api/video";
 import { usePoseStream } from "../hooks/usePoseStream";
 import Complete from "../components/Complete";
 import YouTubePane from "../components/YouTubePane";
+import "../styles/warning.css"
 
 
 export default function VideoPage() {
@@ -211,67 +212,65 @@ export default function VideoPage() {
               ✕
             </button>
 
-            {/* 왼쪽: 유튜브 (분리된 컴포넌트) */}
-            <YouTubePane detail={detail} loading={loading} ytPlayerRef={ytPlayerRef}
-              ytAllowed={ytAllowed} setYtAllowed={setYtAllowed}
-              warnOpen={warnOpen} setWarnOpen={setWarnOpen}
-              setCameraEnabled={setCameraEnabled} MAX_LOOPS={MAX_LOOPS}/>
-            {/* 오른쪽: 카메라 + 피드백 */}
-            <section className="vp-pane">
-              <div
-                className="vp-card vp-aspect"
-                style={{ "--ratio": "16/9" } as React.CSSProperties}
-              >
+             {/* 1) YouTube */}
+            <div className="vp-item vp-youtube-area">
+              <YouTubePane
+                detail={detail}
+                loading={loading}
+                ytPlayerRef={ytPlayerRef}
+                ytAllowed={ytAllowed}
+                setYtAllowed={setYtAllowed}
+                warnOpen={warnOpen}
+                setWarnOpen={setWarnOpen}
+                setCameraEnabled={setCameraEnabled}
+                MAX_LOOPS={MAX_LOOPS}
+              />
+            </div>
+
+            {/* 2) Camera */}
+            <div className="vp-item vp-camera-area">
+              <div className="vp-card vp-aspect" style={{ "--ratio": "16/9" } as React.CSSProperties}>
                 <video
                   ref={camRef}
                   className="vp-video vp-video--contain vp-video--mirror"
-                  playsInline
-                  muted
+                  playsInline muted
                 />
                 <canvas ref={overlayRef} className="vp-overlay" />
               </div>
+            </div>
 
-              <div className="vp-bottom">
-                <section className="vp-info">
-                  <div className="vp-info__body">
-                    <div className="vp-info__row">
-                      <span className="vp-info__label">POSE</span>
-                      <span className="vp-info__value">
-                        {detail?.pose_name ?? "정보 없음"}
-                      </span>
-                    </div>
-                    <div className="vp-info__row">
-                      <span className="vp-info__label">EXPLANATION</span>
-                      <p className="vp-info__value">
-                        {detail?.description?.trim() ||
-                          "설명 정보가 없습니다."}
-                      </p>
-                    </div>
-                    <div className="vp-info__row">
-                      <span className="vp-info__label">EFFECT</span>
-                      <p className="vp-info__value">
-                        {detail?.effect_summary?.trim() ||
-                          "효과 요약 정보가 없습니다."}
-                      </p>
-                    </div>
+            {/* 3) Info */}
+            <div className="vp-item vp-info-area">
+              <section className="vp-info">
+                <div className="vp-info__body">
+                  <div className="vp-info__row">
+                    <span className="vp-info__label">POSE</span>
+                    <span className="vp-info__value">{detail?.pose_name ?? "정보 없음"}</span>
                   </div>
-                </section>
+                  <div className="vp-info__row">
+                    <span className="vp-info__label">EXPLANATION</span>
+                    <p className="vp-info__value">{detail?.description?.trim() || "설명 정보가 없습니다."}</p>
+                  </div>
+                  <div className="vp-info__row">
+                    <span className="vp-info__label">EFFECT</span>
+                    <p className="vp-info__value">{detail?.effect_summary?.trim() || "효과 요약 정보가 없습니다."}</p>
+                  </div>
+                </div>
+              </section>
+            </div>
 
-                {/* 실시간 피드백 표시 */}
-                <section className="vp-feedback">
-                  <h3>FEEDBACK</h3>
-                  {/* 🧘 포즈 피드백 화면 출력 */}
-                  {poseFeedback ? (
-                    <p>{poseFeedback}</p>
-                  ) : (
-                    <p>자세를 유지하며 화면을 보고 따라 해보세요.</p>
-                  )}
-                  <p className="vp-feedback__status">
-                    {wsConnected ? "🟢 실시간 연결됨" : "🔴 연결 안 됨"}
-                  </p>
-                </section>
-              </div>
-            </section>
+            {/* 4) Feedback */}
+            <div className="vp-item vp-feedback-area">
+              <section className="vp-feedback">
+               <span className="vp-feedback_title">
+                <h3>FEEDBACK</h3>
+               </span>
+                {poseFeedback ? <p>{poseFeedback}</p> : <p className = "vp-feedback_text">자세를 유지하며 화면을 보고 따라 해보세요.</p>}
+                <p className="vp-feedback__status">
+                  {wsConnected ? "🟢 실시간 연결됨" : "🔴 연결 안 됨"}
+                </p>
+              </section>
+            </div>
           </div>
         </div>
         {/* ⬇️ [ADD] 완료 팝업 */}

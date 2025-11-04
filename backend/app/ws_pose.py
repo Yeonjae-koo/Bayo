@@ -6,6 +6,7 @@ import pyarrow.parquet as pq
 from datetime import datetime
 from app.pose_analysis.pipeline import process_after_save
 from app.pose_analysis.feedback_engine import analyze_pose_frame 
+from starlette.websockets import WebSocketDisconnect, WebSocketState  # ✅ 추가
 
 router = APIRouter()
 os.makedirs("pose_data", exist_ok=True)
@@ -30,12 +31,19 @@ async def pose_ws(websocket: WebSocket):
     await websocket.accept()
     print("Client connected")
 
+    # ✅ 루프 밖에서 안전하게 초기화
+    user_id: str | None = None
+    pose_name: str = "unknown"
+    final_score = None
+    session_status = "active"
+
+
     buffer = []
     score_log = []  # 점수 기록 리스트
     last_save = time.time()
     last_feedback = time.time()
     connect_time = datetime.now().strftime("%Y%m%d_%H%M%S")
-
+    
     mu = None
     sigma = None
 
@@ -53,8 +61,8 @@ async def pose_ws(websocket: WebSocket):
             msg = await websocket.receive_text()
             data = json.loads(msg)
 
-            pose_name = data.get("pose_name", "unknown")
-            user_id = data.get("user_id", "anonymous")
+            pose_name = data.get("pose_name", "unknown") or pose_name
+            user_id = data.get("user_id", "anonymous") or user_id
             keypoints = data.get("keypoints", [])
             ts = data.get("ts", time.time())
 
@@ -245,7 +253,11 @@ async def pose_ws(websocket: WebSocket):
             })
         except:
             pass
-        await cleanup_session(user_id, connect_time, score_log)
+    finally:
+        try: 
+            await cleanup_session(user_id, connect_time, score_log)
+        except Exception as e:
+            print("cleanup_session failed:", e)
 
 # ============================================================
 # 세션 종료 시 정리 함수 (개선 버전)
