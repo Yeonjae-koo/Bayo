@@ -147,8 +147,8 @@ const handleSkip = () => {
           style={
             {
               "--ratio": "3/4",
-              width: "620px",
-              height: "650px",
+              
+              height: "575px",
               maxWidth: "100%",position: "relative",
             } as React.CSSProperties
           }
