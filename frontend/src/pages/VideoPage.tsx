@@ -40,7 +40,7 @@ export default function VideoPage() {
 
   useEffect(() => {
     // 종료 사운드 준비
-    endSoundRef.current = new Audio("/sound/en-tone-high-202554.mp3");
+    endSoundRef.current = new Audio("/sound/zen-tone-high-202554.mp3");
     endSoundRef.current.preload = "auto";
     endSoundRef.current.volume = 1.0;
     return () => {
