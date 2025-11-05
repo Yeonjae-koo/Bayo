@@ -34,7 +34,8 @@
 @media (min-width:1024px){
   .vp-grid{
     grid-template-columns: minmax(0, 0.8fr) repeat(2, minmax(0, 0.4fr));
-    grid-template-rows: minmax(0, 1fr) auto;    /* 위: 카메라(늘어남), 아래: info/feedback(내용 높이) */
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);    /* 위: 카메라(늘어남), 아래: info/feedback(내용 높이) */
+     align-items: stretch;
     grid-template-areas:
       "youtube camera  camera"
       "youtube info    feedback";
@@ -115,20 +116,33 @@
 
 
 @media (min-width:1024px){
-  /* info↔feedback 사이만 총 16px 줄이기 (각각 -8px) */
-  .vp-info-area     { margin-right: -10px; }
-  .vp-feedback-area { margin-left:  -10px; }
-}
-/* 하단 두 박스는 자체 스크롤 */
-.vp-info, .vp-feedback{
-  min-height: 0;
-  overflow: auto;
+  /* 셀 자체가 늘어나며 내부 스크롤 가능하도록 */
+  .vp-info-area,
+  .vp-feedback-area{
+    align-self: stretch;
+    min-height: 0;
+    display: flex;           /* 자식이 높이 100% 먹을 수 있게 */
+  }
+
+  /* 섹션이 셀을 가득 채움(같은 높이) + 내부를 컬럼 구성 */
+  .vp-info,
+  .vp-feedback{
   background:#dbe6d6;
   border-radius:18px;
   box-shadow:0 10px 24px rgba(0,0,0,.12);
-  padding:5%
-  
-
+  padding: 5%;
+  min-height: 0;   /* 내부 스크롤 가능하도록 */
+  overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+  /* 본문만 스크롤(헤더는 고정) */
+  .vp-info__body,
+  .vp-feedback_list{
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
 }
 
 /* 텍스트 */
@@ -137,15 +151,16 @@
 .vp-info__label{ font-size:13px; color:#6b7c69;letter-spacing:.06em; }
 .vp-info__value{
   font-size:11px; line-height:1.6; color:#333;
-  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere;
+  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere;padding: 5px;
 }
 
 /* feedback */
 .vp-feedback_title {font-size:13px; color:#6b7c69; letter-spacing:.06em;  }
-.vp-feedback_text{font-size:11px; line-height:1.6; color:#333;
-  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere; padding: 3px;}
-.vp-feedback__status{font-size:11px; line-height:1.6; color:#333;
-  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere;}
+.vp-feedback_status{font-size:11px; line-height:1.6; color:#333;
+  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere;padding: 5px;}
+.vp-feedback_list{font-size:11px; line-height:1.6; color:#333;
+  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere;padding-top: 5px;}
+
 
 /* 경고/닫기/스킵 등 유틸 */
 .vp-close-in{
@@ -175,4 +190,6 @@
 }
 .skip_button img{ display:block; }
 .skip_button:hover{ opacity:.9; }
+
+
 

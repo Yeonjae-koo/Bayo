@@ -254,8 +254,10 @@ export default function MyPage() {
                 {pageRows.map((r) => {
                   const checked = selectedIds.includes(r.score_id);
                   return (
-                    <tr key={r.score_id}> {selectMode && (
-                        <td> <input type="checkbox" checked={checked} onChange={(e) => toggleSelect(r.score_id, e.target.checked)}
+                    <tr key={r.score_id}> 
+                    {selectMode && (
+                        <td> 
+                          <input type="checkbox" checked={checked} onChange={(e) => toggleSelect(r.score_id, e.target.checked)}
                             aria-label={`${r.pose_name} 선택`} />
                         </td>
                       )}
