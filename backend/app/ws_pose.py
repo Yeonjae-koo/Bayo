@@ -180,7 +180,7 @@ async def pose_ws(websocket: WebSocket):
                 })
                 last_feedback = time.time()
 
-                with open("app/pose_analysis/pose_templates.json", "r", encoding="utf-8") as f:
+                with open(TEMPLATE_PATH, "r", encoding="utf-8") as f:
                     templates = json.load(f)
 
                 if pose_name in templates:
