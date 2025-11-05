@@ -8,8 +8,7 @@ from app.pose_analysis.pipeline import process_after_save
 from app.pose_analysis.feedback_engine import analyze_pose_frame 
 from starlette.websockets import WebSocketDisconnect, WebSocketState  # ✅ 추가
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATE_PATH = os.path.join(BASE_DIR, "pose_analysis", "pose_templates.json")
+TEMPLATE_PATH = "/opt/render/project/src/backend/app/pose_analysis/pose_templates.json"
 
 if not os.path.exists(TEMPLATE_PATH):
     candidate = os.path.join(os.path.dirname(BASE_DIR), "app", "pose_analysis", "pose_templates.json")
