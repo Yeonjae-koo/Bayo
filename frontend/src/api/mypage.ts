@@ -17,19 +17,14 @@ export type PoseScoresResponse = {
 };
 
 export async function fetchUserPoseScores(userId: string) {
-  const { data } = await api.get<PoseScoresResponse>(`/api/users/${userId}/pose_scores`);
+  const { data } = await api.get<PoseScoresResponse>(`/users/${userId}/pose_scores`);
   return data;
 }
 
 // --delete 설정
 export async function deletePoseScore(userId: string, scoreId: number) {
-  const res = await fetch(
-    `/api/users/${encodeURIComponent(userId)}/pose_scores/${scoreId}`,
-    { method: "DELETE" }
+  const { data } = await api.delete<{ success: boolean; deleted_score_id: number }>(
+    `/users/${encodeURIComponent(userId)}/pose_scores/${scoreId}`
   );
-  if (!res.ok) {
-    const t = await res.text().catch(() => "");
-    throw new Error(t || "Delete failed");
-  }
-  return res.json(); // { success: true, deleted_score_id: ... }
+  return data;
 }

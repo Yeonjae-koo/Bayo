@@ -6,15 +6,28 @@ similarity.py
 """
 
 import json
-import os
 from pathlib import Path
 import numpy as np
+import os
 import pandas as pd
 from app.pose_analysis.angles import compute_angles_one, _row_to_xyz_any, ANGLE_NAMES
 
 # ---------------- 설정 ----------------
-TEMPLATE_DIR = Path("app/pose_analysis")  # pose_templates.json 저장 폴더
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+TEMPLATE_PATH = os.path.join(BASE_DIR, "pose_templates.json")
 
+if not os.path.exists(TEMPLATE_PATH):
+    # /backend/pose_analysis/... 으로 잘못 잡혔을 때, app 포함 경로 재검색
+    candidate = os.path.join(os.path.dirname(BASE_DIR), "app", "pose_analysis", "pose_templates.json")
+    if os.path.exists(candidate):
+        TEMPLATE_PATH = candidate
+    else:
+        # 그래도 없으면 backend 루트 기준으로 마지막 시도
+        alt = os.path.join(os.path.dirname(os.path.dirname(BASE_DIR)), "app", "pose_analysis", "pose_templates.json")
+        if os.path.exists(alt):
+            TEMPLATE_PATH = alt
+
+print(f"[INFO] TEMPLATE_PATH resolved to: {TEMPLATE_PATH}")
 
 # ---------------- 핵심 함수 ----------------
 def compare_with_template(aligned_path: str, pose_name: str,
@@ -38,9 +51,10 @@ def compare_with_template(aligned_path: str, pose_name: str,
     """
 
     # ---------------- 템플릿 로드 ----------------
-    tpl_path = TEMPLATE_DIR / "pose_templates.json"
+    tpl_path = Path(TEMPLATE_PATH)
     if not tpl_path.exists():
         raise FileNotFoundError(f"pose_templates.json not found: {tpl_path}")
+
 
     all_tpl = json.loads(tpl_path.read_text(encoding="utf-8"))
     if pose_name not in all_tpl:

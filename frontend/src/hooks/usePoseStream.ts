@@ -68,7 +68,7 @@ export function usePoseStream({
     if (!camRef.current || !poseName) return;
 
     // 🔹 WebSocket 연결
-    const ws = new WebSocket(`ws://localhost:8000/${wsUrl}`);
+    const ws = new WebSocket(`wss://bayo-backend.onrender.com/${wsUrl}`);
     socketRef.current = ws;
 
     ws.onopen = () => setConnected(true);
