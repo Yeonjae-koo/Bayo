@@ -12,8 +12,8 @@ import pandas as pd
 from app.pose_analysis.angles import compute_angles_one, _row_to_xyz_any, ANGLE_NAMES
 
 # ---------------- 설정 ----------------
-TEMPLATE_PATH = Path(__file__).resolve().parent / "pose_templates.json"
-
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+TEMPLATE_PATH = os.path.join(BASE_DIR, "pose_templates.json")
 
 # ---------------- 핵심 함수 ----------------
 def compare_with_template(aligned_path: str, pose_name: str,
