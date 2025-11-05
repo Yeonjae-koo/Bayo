@@ -1,0 +1,178 @@
+@reference "tailwindcss";
+@reference "../index.css";
+
+/* ===== 래퍼 ===== */
+.vp-wrap{
+  width: min(90vw, 1440px);
+  margin: 16px auto 40px;
+  position: relative;
+}
+
+/* ===== 본문 그리드 ===== */
+.vp-grid{
+  position: relative;
+  display: grid;
+  gap: clamp(12px, 2vw, 28px);
+  padding: clamp(24px, 2.8vw, 40px) clamp(24px, 2.8vw, 40px)
+           clamp(20px, 2.4vw, 36px) clamp(24px, 2.8vw, 40px);
+  height: 80vh;
+  min-height: 0 !important;
+  border-radius: 18px;
+  background: #dbe6d6;
+  box-shadow: 0 10px 24px rgba(0,0,0,.12) inset;
+
+  /* 모바일: 위→아래 */
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "youtube"
+    "camera"
+    "info"
+    "feedback";
+}
+
+/* 데스크톱: 2열 + 2행(왼쪽 유튜브가 세로 2행 span) */
+@media (min-width:1024px){
+  .vp-grid{
+    grid-template-columns: minmax(0, 0.8fr) repeat(2, minmax(0, 0.4fr));
+    grid-template-rows: minmax(0, 1fr) auto;    /* 위: 카메라(늘어남), 아래: info/feedback(내용 높이) */
+    grid-template-areas:
+      "youtube camera  camera"
+      "youtube info    feedback";
+    align-items: stretch;
+  }
+}
+
+/* grid-area 배치용 */
+.vp-item{ min-width:0; min-height:0; }
+.vp-youtube-area  { grid-area: youtube; }
+.vp-camera-area   { grid-area: camera; }
+.vp-info-area     { grid-area: info; }
+.vp-feedback-area { grid-area: feedback; }
+
+/* ===== 카드 공통 ===== */
+.vp-card{
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #111;
+  box-shadow: 0 10px 24px rgba(0,0,0,.12);
+  margin-top: 1%;
+  min-height: 320px;                /* 모바일 가독용 최소 높이 */
+}
+@media (min-width:1024px){
+  .vp-card{ min-height: 0; }        /* 데스크톱에서는 그리드가 높이 주도 */
+}
+
+/* 안의 미디어 */
+.vp-video{ display:block; width:100%; height:100%; }
+.vp-video--contain { object-fit: contain; background:#000; }
+.vp-video--cover   { object-fit: cover; }
+.vp-overlay{ position:absolute; inset:0; pointer-events:none; }
+
+/* 비율 카드(모바일에서는 유지) */
+.vp-aspect{ aspect-ratio: var(--ratio); width:100%; height:auto; }
+@media (min-width:1024px){
+  .vp-aspect{ aspect-ratio: auto; } /* 데스크톱은 비율 강제 해제 → 그리드 높이 채움 */
+}
+
+/* 유튜브 카드 */
+.vp-card.vp-youtube{
+  /* 모바일: 비율 유지 */
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width:1024px){
+  .vp-youtube-area,
+  .vp-camera-area { align-self: stretch; height: 100%; }
+
+  /* 아이템 내부 래퍼(section.vp-pane)도 높이 확정 */
+  .vp-youtube-area > .vp-pane,
+  .vp-camera-area > .vp-pane { height: 100%; }
+}
+
+@media (min-width:1024px){
+  .vp-card.vp-youtube{
+    aspect-ratio: auto;   /* 데스크톱: 왼쪽 전체 높이 = 오른쪽(위+아래) 합과 같게 */
+    height: 100%;
+  }
+}
+/* 유튜브 iframe 꽉 채우기 */
+.vp-card.vp-youtube iframe{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  object-fit: cover; 
+  z-index: 1; /* 필요시 contain 으로 변경 */
+}
+
+/* 카메라 카드(데스크톱에서 그리드 높이 채움) */
+@media (min-width:1024px){
+  .vp-camera-area .vp-card{ height:100%; }
+  .vp-camera-area .vp-video{ object-fit: cover; transform: scaleX(-1);} /* 필요시 contain */
+}
+
+
+@media (min-width:1024px){
+  /* info↔feedback 사이만 총 16px 줄이기 (각각 -8px) */
+  .vp-info-area     { margin-right: -10px; }
+  .vp-feedback-area { margin-left:  -10px; }
+}
+/* 하단 두 박스는 자체 스크롤 */
+.vp-info, .vp-feedback{
+  min-height: 0;
+  overflow: auto;
+  background:#dbe6d6;
+  border-radius:18px;
+  box-shadow:0 10px 24px rgba(0,0,0,.12);
+  padding:5%
+  
+
+}
+
+/* 텍스트 */
+.vp-info__body{ display:grid; gap:12px; }
+.vp-info__row{ display:grid; gap:6px; }
+.vp-info__label{ font-size:13px; color:#6b7c69;letter-spacing:.06em; }
+.vp-info__value{
+  font-size:11px; line-height:1.6; color:#333;
+  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere;
+}
+
+/* feedback */
+.vp-feedback_title {font-size:13px; color:#6b7c69; letter-spacing:.06em;  }
+.vp-feedback_text{font-size:11px; line-height:1.6; color:#333;
+  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere; padding: 3px;}
+.vp-feedback__status{font-size:11px; line-height:1.6; color:#333;
+  white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere;}
+
+/* 경고/닫기/스킵 등 유틸 */
+.vp-close-in{
+  position:absolute;
+  top: clamp(8px, 1.1vw, 10px);
+  right: clamp(18px, 1.1vw, 10px);
+  z-index:5;
+  background:#f2a7a7; color:#fff; border:0; border-radius:10px;
+  width:27px; height:27px; font-size:15px; line-height:1;
+  box-shadow:0 6px 16px rgba(0,0,0,.12);
+}
+.vp-close-in:hover{ opacity:.9; }
+
+.skip_button{
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.skip_button img{ display:block; }
+.skip_button:hover{ opacity:.9; }
+
