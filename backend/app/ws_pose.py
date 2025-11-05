@@ -11,6 +11,11 @@ from starlette.websockets import WebSocketDisconnect, WebSocketState  # ✅ 추�
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE_PATH = os.path.join(BASE_DIR, "pose_analysis", "pose_templates.json")
 
+if not os.path.exists(TEMPLATE_PATH):
+    candidate = os.path.join(os.path.dirname(BASE_DIR), "app", "pose_analysis", "pose_templates.json")
+    if os.path.exists(candidate):
+        TEMPLATE_PATH = candidate
+
 router = APIRouter()
 os.makedirs("pose_data", exist_ok=True)
 
@@ -183,15 +188,19 @@ async def pose_ws(websocket: WebSocket):
                 })
                 last_feedback = time.time()
 
-                with open(TEMPLATE_PATH, "r", encoding="utf-8") as f:
-                    templates = json.load(f)
+                try:
+                    with open(TEMPLATE_PATH, "r", encoding="utf-8") as f:
+                        templates = json.load(f)
+                except Exception as e:
+                    print(f"[ERROR] Failed to load template file: {TEMPLATE_PATH} | {e}")
+                    templates = {}
 
                 if pose_name in templates:
                     result["mu"] = templates[pose_name]["mu"]
                     result["sigma_diag"] = templates[pose_name]["sigma_diag"]
                 else:
                     mu, sigma = None, None
-                    print(f"[WARN] template for '{pose_name}' not found in pose_templates.json")
+                    print(f"[WARN] template for '{pose_name}' not found in pose_templates.json at ws_pose")
 
                 # 좋아요 감지 → 서버 타이머 시작
                 if distance < DISTANCE_THRESHOLD and not like_detected_time:
