@@ -8,6 +8,9 @@ from app.pose_analysis.pipeline import process_after_save
 from app.pose_analysis.feedback_engine import analyze_pose_frame 
 from starlette.websockets import WebSocketDisconnect, WebSocketState  # ✅ 추가
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEMPLATE_PATH = os.path.join(BASE_DIR, "pose_analysis", "pose_templates.json")
+
 router = APIRouter()
 os.makedirs("pose_data", exist_ok=True)
 
@@ -180,7 +183,7 @@ async def pose_ws(websocket: WebSocket):
                 })
                 last_feedback = time.time()
 
-                with open("app/pose_analysis/pose_templates.json", "r", encoding="utf-8") as f:
+                with open(TEMPLATE_PATH, "r", encoding="utf-8") as f:
                     templates = json.load(f)
 
                 if pose_name in templates:
