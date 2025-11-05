@@ -17,7 +17,17 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_PATH = os.path.join(BASE_DIR, "pose_templates.json")
 
 if not os.path.exists(TEMPLATE_PATH):
-    TEMPLATE_PATH = os.path.join(os.path.dirname(BASE_DIR), "app", "pose_analysis", "pose_templates.json")
+    # /backend/pose_analysis/... 으로 잘못 잡혔을 때, app 포함 경로 재검색
+    candidate = os.path.join(os.path.dirname(BASE_DIR), "app", "pose_analysis", "pose_templates.json")
+    if os.path.exists(candidate):
+        TEMPLATE_PATH = candidate
+    else:
+        # 그래도 없으면 backend 루트 기준으로 마지막 시도
+        alt = os.path.join(os.path.dirname(os.path.dirname(BASE_DIR)), "app", "pose_analysis", "pose_templates.json")
+        if os.path.exists(alt):
+            TEMPLATE_PATH = alt
+
+print(f"[INFO] TEMPLATE_PATH resolved to: {TEMPLATE_PATH}")
 
 # ---------------- 핵심 함수 ----------------
 def compare_with_template(aligned_path: str, pose_name: str,
