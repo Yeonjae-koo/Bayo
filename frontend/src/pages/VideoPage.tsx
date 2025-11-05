@@ -10,6 +10,7 @@ import { usePoseStream } from "../hooks/usePoseStream";
 import Complete from "../components/Complete";
 import YouTubePane from "../components/YouTubePane";
 import "../styles/warning.css"
+import PoseFeedback, { parseAngleFeedbackLoose } from "../components/pose_feedback";
 
 
 export default function VideoPage() {
@@ -38,6 +39,7 @@ export default function VideoPage() {
 //---------------------------------------
   //종료 사운드 추가
   const endSoundRef = useRef<HTMLAudioElement | null>(null);
+//-------------------------------------------
 
   useEffect(() => {
     // 종료 사운드 준비
@@ -188,7 +190,12 @@ export default function VideoPage() {
       }
     };
 
-  return (
+  const angleFBObj = useMemo(
+  () => parseAngleFeedbackLoose(angleFeedback),
+  [angleFeedback]
+);
+
+  return ( 
     <div className="lp-container">
       {/* NAV */}
       <nav className="lp-nav">
@@ -265,10 +272,18 @@ export default function VideoPage() {
                <span className="vp-feedback_title">
                 <h3>FEEDBACK</h3>
                </span>
-                {poseFeedback ? <p className="vp-feedback_text">{poseFeedback}</p> : <p className = "vp-feedback_text">자세를 유지하며 화면을 보고 따라 해보세요.</p>}
-                <p className="vp-feedback__status">
-                  {wsConnected ? "🟢 실시간 연결됨" : "🔴 연결 안 됨"}
-                </p>
+                <div className="vp-feedback__header">
+                <p className="vp-feedback_status"> {wsConnected ? "🟢 실시간 연결됨" : "🔴 연결 안 됨"} </p>
+                <p className="vp-feedback_status"> 자세를 유지하며 화면을 보고 따라 해보세요.</p>
+              </div>
+                <div className="vp-feedback_list">{angleFBObj && (
+                    <PoseFeedback feedback={angleFBObj}
+                      status={wsConnected ? "connected" : "disconnected"}/>)}
+                  {/* 일반(문자열) 피드백 */}
+                  {poseFeedback && ( <PoseFeedback text={poseFeedback}
+                      status={wsConnected ? "connected" : "disconnected"} />
+                  )}
+                </div>
               </section>
             </div>
           </div>
