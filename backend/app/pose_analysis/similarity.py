@@ -16,6 +16,9 @@ from app.pose_analysis.angles import compute_angles_one, _row_to_xyz_any, ANGLE_
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_PATH = os.path.join(BASE_DIR, "pose_templates.json")
 
+if not os.path.exists(TEMPLATE_PATH):
+    TEMPLATE_PATH = os.path.join(os.path.dirname(BASE_DIR), "app", "pose_analysis", "pose_templates.json")
+
 # ---------------- 핵심 함수 ----------------
 def compare_with_template(aligned_path: str, pose_name: str,
                           sigma_floor: float = 5.0,
