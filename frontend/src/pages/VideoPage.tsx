@@ -170,10 +170,10 @@ export default function VideoPage() {
         pose_id: String(numericPoseId),
         score: String(finalScore),
       });
-      const res = await fetch(
-        `/api/users/${encodeURIComponent(userId)}/pose_scores?${qs}`,
-        { method: "POST" }
-      );
+     const res = await fetch(
+      `${import.meta.env.VITE_API_BASE_URL}/api/users/${encodeURIComponent(userId)}/pose_scores?${qs}`,
+      { method: "POST" }
+    );
       if (!res.ok) {
         const t = await res.text().catch(() => "");
         throw new Error(t || "save failed");
