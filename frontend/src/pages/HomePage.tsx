@@ -95,6 +95,7 @@ export default function HomePage() {
   // ===== 데이터 로드 =====
   useEffect(() => {
   let alive = true;
+
   (async () => {
     setLoading(true);
     try {
@@ -114,9 +115,8 @@ export default function HomePage() {
       const { data, fromCache } = await fetchYogaPosesCached(levelForApi);
       if (alive) {
         setPoses(data.poses ?? []);
-        // 캐시를 썼다면 로딩 스피너는 즉시 끄자
-        setLoading(false);
-      }
+        if (fromCache) setLoading(false); // 캐시면 즉시 로딩 종료
+        }
 
       // 3) 캐시였으면 뒤에서 조용히 최신화 (선택)
       if (fromCache) {

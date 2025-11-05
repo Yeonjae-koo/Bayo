@@ -15,7 +15,8 @@ export type YogaPose = {
 
 export async function fetchUserSummary(userId: string) {
   const { data } = await api.get<{ today_day_no: number }>(
-    `/users/${userId}/summary`
+    `/users/${userId}/summary`,
+     { timeout: 15000 } 
   );
   return data;
 }
@@ -27,7 +28,7 @@ export async function fetchYogaPoses(
   const params = level ? { level } : undefined;
   const { data } = await api.get<{ count: number; poses: YogaPose[] }>(
     `/poses`,
-    { params }
+    { params, timeout: 30000 }
   );
   return data;
 }
