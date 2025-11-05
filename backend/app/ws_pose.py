@@ -10,11 +10,6 @@ from starlette.websockets import WebSocketDisconnect, WebSocketState  # ✅ 추�
 
 TEMPLATE_PATH = "/opt/render/project/src/backend/app/pose_analysis/pose_templates.json"
 
-if not os.path.exists(TEMPLATE_PATH):
-    candidate = os.path.join(os.path.dirname(BASE_DIR), "app", "pose_analysis", "pose_templates.json")
-    if os.path.exists(candidate):
-        TEMPLATE_PATH = candidate
-
 router = APIRouter()
 os.makedirs("pose_data", exist_ok=True)
 
