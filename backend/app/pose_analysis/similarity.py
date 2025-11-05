@@ -8,6 +8,7 @@ similarity.py
 import json
 from pathlib import Path
 import numpy as np
+import os
 import pandas as pd
 from app.pose_analysis.angles import compute_angles_one, _row_to_xyz_any, ANGLE_NAMES
 
@@ -37,14 +38,10 @@ def compare_with_template(aligned_path: str, pose_name: str,
     """
 
     # ---------------- 템플릿 로드 ----------------
-    tpl_path = TEMPLATE_PATH
+    tpl_path = Path(TEMPLATE_PATH)
     if not tpl_path.exists():
-      alt_path = Path(__file__).resolve().parent.parent / "app" / "pose_analysis" / "pose_templates.json"
-      if alt_path.exists():
-          tpl_path = alt_path  # ✅ 여기만 고치면 완벽
-  
-    if not tpl_path.exists():
-      raise FileNotFoundError(f"pose_templates.json not found: {tpl_path}")
+        raise FileNotFoundError(f"pose_templates.json not found: {tpl_path}")
+
 
     all_tpl = json.loads(tpl_path.read_text(encoding="utf-8"))
     if pose_name not in all_tpl:
