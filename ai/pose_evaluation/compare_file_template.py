@@ -119,9 +119,9 @@ def main():
     ap = argparse.ArgumentParser()
     # ❗ 기본 템플릿 파일명을 v2 템플릿(v2.json)으로 변경
     ap.add_argument("--templates", default="../pose_templates_v2.json") 
-    ap.add_argument("--pose", default="웃카타사나")
+    ap.add_argument("--pose", default="부장가사나")
     ap.add_argument("--in_file", required=True)   # aligned csv/parquet
-    ap.add_argument("--out_csv", default="compare_scores_웃카타사나.csv")
+    ap.add_argument("--out_csv", default="compare_scores_부장가사나.csv")
     ap.add_argument("--out_z_csv", default=None)  # 옵션: 상위 N 프레임의 각도별 z-score 저장
     ap.add_argument("--topN", type=int, default=20)
     ap.add_argument("--sigma_floor", type=float, default=5.0)   # 분산 바닥(도)
