@@ -17,7 +17,7 @@ def convert_parquet_to_csv(parquet_file_path: str, csv_file_path: str = None, **
         df = pd.read_parquet(parquet_file_path)
 
         # 2. 출력 CSV 파일이 저장될 '폴더' 경로 설정 및 생성 (고정 경로: 현재 스크립트 위치의 부모 폴더 아래 csvfile)
-        OUTPUT_DIR = Path("../csvfile") 
+        OUTPUT_DIR = Path("../csvfile/할라사나") 
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True) 
         
         # 3. 고유한 CSV 파일 경로 생성
@@ -90,7 +90,7 @@ def convert_all_parquets_in_folder(folder_path: str, recursive: bool = False, **
 if __name__ == '__main__':
     
     # ⭐⭐⭐ 변환할 Parquet 파일이 있는 '폴더' 경로를 지정 ⭐⭐⭐
-    TARGET_FOLDER = '../norm' 
+    TARGET_FOLDER = '../norm/할라사나' 
 
     # 2. 폴더 내 모든 Parquet 파일 변환 실행
     convert_all_parquets_in_folder(TARGET_FOLDER)

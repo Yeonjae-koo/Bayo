@@ -10,9 +10,9 @@ except ImportError:
     sys.exit(1)
 
 # --- 경로 설정 (JSON 파일, 입력 폴더, 출력 폴더) ---
-JSON_FILE = Path("D:/Bayo/ai/bayo_data/json/normal_AI_요가_단다아사나_중급_actorY048_20220906_14.34.52_가산A.json")
-SRC_DIR = Path("../bayo_data/mp4/Y048")
-OUT_DIR = Path("../tnc/단다아사나") # 최종 출력 폴더
+JSON_FILE = Path("D:/Bayo/ai/bayo_data/json/normal_AI_요가_웃타나사나_고급_actorY094_20220819_10.11.48_가산A.json")
+SRC_DIR = Path("../bayo_data/mp4/웃타나사나/094")
+OUT_DIR = Path("../tnc/웃타나사나") # 최종 출력 폴더
 CROP_PX = 400
 
 # JSON 로드 헬퍼 함수
@@ -95,6 +95,10 @@ if __name__ == "__main__":
             print(f"[INFO] 총 {len(video_files)}개의 비디오를 처리합니다...")
             for src_path in video_files:
                 out_path = OUT_DIR / src_path.name
+                if out_path.exists():
+                    print(f"  [SKIP] 이미 처리됨: {out_path.name}")
+                    continue
+
                 process_single_video(
                     src_path=src_path,
                     out_path=out_path,
