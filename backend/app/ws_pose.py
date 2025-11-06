@@ -6,9 +6,10 @@ import pyarrow.parquet as pq
 from datetime import datetime
 from app.pose_analysis.pipeline import process_after_save
 from app.pose_analysis.feedback_engine import analyze_pose_frame 
-from starlette.websockets import WebSocketDisconnect, WebSocketState  # ✅ 추가
+from starlette.websockets import WebSocketDisconnect, WebSocketState
 
 TEMPLATE_PATH = "/opt/render/project/src/backend/app/pose_analysis/pose_templates.json"
+#TEMPLATE_PATH = "C:/Users/User/Desktop/Bayo/backend/app/pose_analysis/pose_templates.json"
 
 router = APIRouter()
 os.makedirs("pose_data", exist_ok=True)
@@ -19,7 +20,7 @@ os.makedirs("pose_data", exist_ok=True)
 SAVE_INTERVAL = 1          # 파일 저장 주기 (초)
 FEEDBACK_INTERVAL = 1      # 피드백 전송 주기 (초)
 VISIBILITY_THRESHOLD = 0.4 # 평균 visibility 기준 (0~1)
-DISTANCE_THRESHOLD = 3.1   # "좋아요" 기준 거리
+DISTANCE_THRESHOLD = 4   # "좋아요" 기준 거리
 
 BODY_KEYPOINTS = [
     11, 12, 13, 14, 15, 16,   # 어깨~손목

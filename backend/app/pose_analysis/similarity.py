@@ -8,26 +8,12 @@ similarity.py
 import json
 from pathlib import Path
 import numpy as np
-import os
 import pandas as pd
 from app.pose_analysis.angles import compute_angles_one, _row_to_xyz_any, ANGLE_NAMES
 
 # ---------------- 설정 ----------------
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-TEMPLATE_PATH = os.path.join(BASE_DIR, "pose_templates.json")
-
-if not os.path.exists(TEMPLATE_PATH):
-    # /backend/pose_analysis/... 으로 잘못 잡혔을 때, app 포함 경로 재검색
-    candidate = os.path.join(os.path.dirname(BASE_DIR), "app", "pose_analysis", "pose_templates.json")
-    if os.path.exists(candidate):
-        TEMPLATE_PATH = candidate
-    else:
-        # 그래도 없으면 backend 루트 기준으로 마지막 시도
-        alt = os.path.join(os.path.dirname(os.path.dirname(BASE_DIR)), "app", "pose_analysis", "pose_templates.json")
-        if os.path.exists(alt):
-            TEMPLATE_PATH = alt
-
-print(f"[INFO] TEMPLATE_PATH resolved to: {TEMPLATE_PATH}")
+TEMPLATE_PATH = "/opt/render/project/src/backend/app/pose_analysis/pose_templates.json"
+#TEMPLATE_PATH = "C:/Users/User/Desktop/Bayo/backend/app/pose_analysis/pose_templates.json"
 
 # ---------------- 핵심 함수 ----------------
 def compare_with_template(aligned_path: str, pose_name: str,
@@ -43,9 +29,9 @@ def compare_with_template(aligned_path: str, pose_name: str,
             "mean_distance": float,
             "frame_scores": [ {frame, distance}, ... ],
             "top_z_scores": [ {frame, angle, z}, ... ],
-            "mu": list,               # 템플릿 평균 각도 (추가)
-            "sigma_diag": list,       # 템플릿 표준편차 (추가)
-            "pose_templates": dict,   # 전체 템플릿 (추가)
+            "mu": list,               # 템플릿 평균 각도
+            "sigma_diag": list,       # 템플릿 표준편차
+            "pose_templates": dict,   # 전체 템플릿
             "template_file": str
         }
     """
@@ -55,14 +41,11 @@ def compare_with_template(aligned_path: str, pose_name: str,
     if not tpl_path.exists():
         raise FileNotFoundError(f"pose_templates.json not found: {tpl_path}")
 
-
     all_tpl = json.loads(tpl_path.read_text(encoding="utf-8"))
     if pose_name not in all_tpl:
         raise KeyError(f"Pose '{pose_name}' not found in pose_templates.json")
 
     tpl = all_tpl[pose_name]
-
-    # 템플릿에서 각도 정보 로드
     tpl_names = tpl.get("angle_names", [])
     mu = np.array(tpl["mu"], dtype=np.float32)
     sigma = np.array(tpl["sigma_diag"], dtype=np.float32)
@@ -84,6 +67,7 @@ def compare_with_template(aligned_path: str, pose_name: str,
     mu = np.array(aligned_mu, dtype=np.float32)
     sigma = np.array(aligned_sigma, dtype=np.float32)
     sigma = np.maximum(sigma * sigma_scale, sigma_floor)
+    w = np.clip(np.median(sigma) / (sigma + 1e-6), 0.25, 1.5)
 
     # ---------------- 입력 파일 로드 ----------------
     p = Path(aligned_path)
@@ -95,16 +79,18 @@ def compare_with_template(aligned_path: str, pose_name: str,
     # ---------------- 프레임별 각도 계산 ----------------
     T, K = len(df), len(ANGLE_NAMES)
     theta = np.zeros((T, K), np.float32)
+
     for t in range(T):
         xyz = _row_to_xyz_any(df.iloc[t])
         theta[t] = compute_angles_one(xyz)
 
     # ---------------- 거리 계산 ----------------
     Z = (theta - mu[None, :]) / sigma[None, :]
-    d = np.sqrt(np.sum(Z * Z, axis=1))  # Mahalanobis-like distance
+    #d = np.sqrt(np.sum(Z * Z, axis=1))  # Mahalanobis-like distance
+    d = np.sqrt(np.sum((Z * np.sqrt(w)[None, :])**2, axis=1))
     mean_d = float(np.mean(d))
 
-    # 프레임별 거리 정보 저장
+    # 프레임별 거리 리스트
     frame_scores = [{"frame": int(i), "distance": float(v)} for i, v in enumerate(d)]
 
     # ---------------- 상위 N 프레임 z-score ----------------
@@ -118,41 +104,16 @@ def compare_with_template(aligned_path: str, pose_name: str,
                 "z": float(Z[i, k])
             })
 
-    # ---------------- 결과 ----------------
+    # ---------------- 결과 구성 ----------------
     result = {
         "mean_distance": mean_d,
         "frame_scores": frame_scores,
         "top_z_scores": z_rows,
-        "mu": mu.tolist(),             
-        "sigma_diag": sigma.tolist(), 
-        "pose_templates": all_tpl, 
+        "mu": mu.tolist(),
+        "sigma_diag": sigma.tolist(),
+        "pose_templates": all_tpl,
         "template_file": str(tpl_path),
     }
 
-    print(f"[OK] Pose '{pose_name}' → Template block loaded from pose_templates.json | mean_d={mean_d:.2f}")
+    print(f"[OK] Pose '{pose_name}' → mean_d={mean_d:.2f}, frames={T}")
     return result
-
-
-# ---------------- 테스트 실행 ----------------
-if __name__ == "__main__":
-    import argparse
-
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--pose", required=True, help="비교할 포즈 이름 (예: 할라사나)")
-    ap.add_argument("--aligned", required=True, help="정렬된 Parquet 파일 경로 (_aligned.parquet)")
-    ap.add_argument("--sigma_floor", type=float, default=5.0)
-    ap.add_argument("--sigma_scale", type=float, default=1.0)
-    ap.add_argument("--topN", type=int, default=20)
-    args = ap.parse_args()
-
-    result = compare_with_template(
-        aligned_path=args.aligned,
-        pose_name=args.pose,
-        sigma_floor=args.sigma_floor,
-        sigma_scale=args.sigma_scale,
-        topN=args.topN
-    )
-
-    print("\n결과 요약:")
-    print(f"평균 거리: {result['mean_distance']:.2f}")
-    print(f"템플릿 파일: {result['template_file']}")
