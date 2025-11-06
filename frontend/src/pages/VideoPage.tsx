@@ -40,6 +40,8 @@ export default function VideoPage() {
   //종료 사운드 추가
   const endSoundRef = useRef<HTMLAudioElement | null>(null);
 //-------------------------------------------
+const [outroSettled, setOutroSettled] = useState(false) 
+const popupOpenedRef = useRef(false);
 
   useEffect(() => {
     // 종료 사운드 준비
@@ -65,7 +67,7 @@ export default function VideoPage() {
 
   // Pose 분석 훅 사용
   const poseName = detail?.sanskrit_name ?? "";
-  const { wsConnected, poseFeedback, angleFeedback, sessionResult } = usePoseStream({
+  const { wsConnected, poseFeedback, angleFeedback, sessionResult, bodyVisible, goodOnce  } = usePoseStream({
     poseName,
     userId,
     camRef,
@@ -73,20 +75,6 @@ export default function VideoPage() {
     wsUrl: "ws/pose",
     cameraEnabled,
   });
-  
-    // ⬇️ [ADD] 서버 세션 종료/점수 수신 시 팝업 오픈 (카메라 종료 없음)
-   useEffect(() => {
-    if (!sessionResult) return;
-    if (sessionResult.status === "completed") {
-      const s = Math.max(0, Math.min(100, Number(sessionResult.score) || 0)); // 0~100 클램프
-      setFinalScore(s);
-
-       endSoundRef.current?.play().catch(() => {});
-       
-      setCompleteOpen(true);
-    }
-  }, [sessionResult]);
-
 
   // 자세 상세 정보 불러오기
   useEffect(() => {
@@ -195,6 +183,47 @@ export default function VideoPage() {
   [angleFeedback]
 );
 
+
+// --------- 1) ✅ 점수 계산 로직 (세션 완료 시 점수만 준비) ----------
+  useEffect(() => {
+    if (!sessionResult) return;
+    if (sessionResult.status === "completed") {
+      const s = Math.max(0, Math.min(100, Number(sessionResult.score) || 0));
+      setFinalScore(s);  // 점수만 준비
+    }
+  }, [sessionResult]);
+
+  // --------- 2) ✅ 저장 팝업 로직 (OUTRO 끝난 뒤 + 점수 준비) ----------
+  useEffect(() => {
+   if (popupOpenedRef.current) return;   // 이미 열렸으면 무시
+   if (!outroSettled) return;             // v_end 도달 필수
+   if (finalScore == null) return;       // 점수 준비 필수
+
+   const id = requestAnimationFrame(() => {
+     if (popupOpenedRef.current) return;
+     setCompleteOpen(true);
+     popupOpenedRef.current = true;
+   });
+   return () => cancelAnimationFrame(id);
+ }, [outroSettled, finalScore]);
+
+  //-------상태 초기화--------
+useEffect(() => {
+  setOutroSettled(false); 
+  setCompleteOpen(false);
+  setFinalScore(null); 
+  popupOpenedRef.current = false;
+}, [numericPoseId, detail?.sanskrit_name]);
+
+useEffect(() => {
+  if (warnOpen) {
+
+    setOutroSettled(false);  
+    setCompleteOpen(false);
+    popupOpenedRef.current = false;
+  }
+}, [warnOpen]);
+
   return ( 
     <div className="lp-container">
       {/* NAV */}
@@ -231,9 +260,17 @@ export default function VideoPage() {
                 setWarnOpen={setWarnOpen}
                 setCameraEnabled={setCameraEnabled}
                 MAX_LOOPS={MAX_LOOPS}
-              />
-            </div>
 
+                bodyVisible={bodyVisible}
+                goodOnce={goodOnce}
+                onOutroStart={() => {
+                 endSoundRef.current?.play().catch(() => {});
+               }}
+                onOutroSettled={(v: boolean) => {
+                      setOutroSettled(v);
+                    }}
+                  />
+                </div>
             {/* 2) Camera */}
             <div className="vp-item vp-camera-area">
               <div className="vp-card vp-aspect" style={{ "--ratio": "16/9" } as React.CSSProperties}>
