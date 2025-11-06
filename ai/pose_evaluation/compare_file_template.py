@@ -118,7 +118,7 @@ def compute_angles_one(xyz: np.ndarray) -> np.ndarray:
 def main():
     ap = argparse.ArgumentParser()
     # ❗ 기본 템플릿 파일명을 v2 템플릿(v2.json)으로 변경
-    ap.add_argument("--templates", default="../pose_templates_v3.json") 
+    ap.add_argument("--templates", default="../pose_templates_v2.json") 
     ap.add_argument("--pose", default="부장가사나")
     ap.add_argument("--in_file", required=True)   # aligned csv/parquet
     ap.add_argument("--out_csv", default="compare_scores_부장가사나.csv")
