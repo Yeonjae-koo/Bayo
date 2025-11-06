@@ -1,7 +1,7 @@
+//usePoseStream.ts
 import { useEffect, useRef, useState } from "react";
 import { Pose } from "@mediapipe/pose";
 import * as cam from "@mediapipe/camera_utils";
-
 interface PoseStreamOptions {
   poseName: string;
   userId: string;
@@ -34,34 +34,45 @@ export function usePoseStream({
     status: string;
     frame_count: number;
   } | null>(null);
+  
 
-  // 🔊 시작 사운드 오디오 ref (한 번만 재생)
+  // --------사운드 설정-----------
+
   const startSoundRef = useRef<HTMLAudioElement | null>(null);
   const startedSoundOnceRef = useRef(false);
-
-  //------ 오디오 준비 (마운트 시 1회)--------------
-  useEffect(() => {
-    startSoundRef.current = new Audio("/sound/zen-tone-high-202554.mp3");
-    // 필요하면 볼륨/프리로드 설정
-    startSoundRef.current.preload = "auto";
-    startSoundRef.current.volume = 1.0;
-    return () => {
-      if (startSoundRef.current) {
-        startSoundRef.current.pause();
-        startSoundRef.current.src = "";
-        startSoundRef.current = null;
-      }
-    };
-  }, []);
-
   const playStartSoundOnce = () => {
     if (startedSoundOnceRef.current) return;
     startedSoundOnceRef.current = true;
-    startSoundRef.current?.play().catch(() => {
-      // 사용자 상호작용 전에 재생 시도하면 막힐 수 있음 → 조용히 무시
-      // (경고창 OK/버튼 클릭 등 사용자 제스처 이후에는 잘 재생됨)
-    });
+    startSoundRef.current?.play().catch(() => {});
   };
+
+  useEffect(() => {
+   startSoundRef.current = new Audio("/sound/zen-tone-high-202554.mp3");
+   startSoundRef.current.preload = "auto";
+   startSoundRef.current.volume = 1.0;
+   return () => {
+     if (startSoundRef.current) {
+       startSoundRef.current.pause();
+       startSoundRef.current.src = "";
+       startSoundRef.current = null;
+     }
+   };
+ }, []);
+//-----좋아요! 1번 시 종소리 시작----------------
+ useEffect(() => { // 카메라가 다시 켜지거나 포즈가 바뀌면 '한 번만' 가드를 해제
+  setGoodOnce(false);
+  startedSoundOnceRef.current = false;
+  }, [cameraEnabled, poseName]);
+  //---------------포즈 기준-------------------------
+const BODY_KEYPOINTS = [11,12,13,14,15,16, 23,24,25,26,27,28];
+const VIS_THR = 0.55;        // visibility 임계치
+const STABLE_FRAMES_N = 12; // 연속 프레임 수(≈1.5s@30fps)
+
+const [bodyVisible, setBodyVisible] = useState(false);
+const visibleCountRef = useRef(0);
+
+const [goodOnce, setGoodOnce] = useState(false);
+
 
 //------- 웹소켓 설정------------
   useEffect(() => {
@@ -120,11 +131,12 @@ export function usePoseStream({
           const msg = `${data.feedback} (점수 ${data.score?.toFixed(2)})`;
           setPoseFeedback(msg);
 
-           // 🔊 조건: '좋아요' 문구 포함이거나, "첫 피드백"이면 재생
-           if (/좋아요!/.test(data.feedback)) {playStartSoundOnce();  }
-
-          console.log(`🧘 일반 피드백: ${data.pose_name} | ${msg}`);
-        }
+          if (!goodOnce && /좋아요!/.test(data.feedback)) { 
+             playStartSoundOnce(); 
+            if (!goodOnce) setGoodOnce(true); }
+          console.log(`🧘 일반 피드백: ${data.pose_name} | ${msg}`);  }
+          
+        
       } catch (err) {
         console.error("WebSocket parse error:", err);
       }
@@ -177,6 +189,24 @@ export function usePoseStream({
     pose.onResults((results) => {
       drawPose(results);
       if (!results.poseLandmarks?.length) return;
+
+      // mean visibility 연속 안정화
+      if (results.poseLandmarks?.length) {
+        const meanVis =
+          BODY_KEYPOINTS
+            .map(i => results.poseLandmarks[i]?.visibility ?? 0)
+            .reduce((a, b) => a + b, 0) / BODY_KEYPOINTS.length;
+
+        if (meanVis >= VIS_THR) {
+          visibleCountRef.current += 1;
+          if (!bodyVisible && visibleCountRef.current >= STABLE_FRAMES_N) {
+            setBodyVisible(true);
+          }
+        } else {
+          visibleCountRef.current = 0;
+          if (bodyVisible) setBodyVisible(false);
+        }
+      }
 
       if (socketRef.current?.readyState === WebSocket.OPEN) {
         const payload = {
@@ -232,5 +262,5 @@ export function usePoseStream({
   }, [poseName, userId, wsUrl, cameraEnabled]);
 
   // 훅 리턴값에 sessionResult 추가
-  return { wsConnected: connected, poseFeedback, angleFeedback, sessionResult };
+  return { wsConnected: connected, poseFeedback, angleFeedback, sessionResult, bodyVisible, goodOnce };
 }
