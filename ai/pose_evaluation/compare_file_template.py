@@ -160,6 +160,9 @@ def main():
     # 안정화: sigma 바닥 및 스케일
     sigma = np.maximum(sigma * float(args.sigma_scale), float(args.sigma_floor))
 
+    # 수정한 부분
+    w = np.clip(np.median(sigma) / (sigma + 1e-6), 0.25, 1.5)
+
     # 입력 로드
     p = Path(args.in_file)
     if not p.exists():
@@ -179,7 +182,9 @@ def main():
 
     # 거리 계산
     Z = (theta - mu[None, :]) / sigma[None, :]
-    d = np.sqrt(np.sum(Z * Z, axis=1))  # diag-Sigma 기준의 유클리드(z) 거리
+    # d = np.sqrt(np.sum(Z * Z, axis=1))  # diag-Sigma 기준의 유클리드(z) 거리
+    # 수정한 부분
+    d = np.sqrt(np.sum((Z * np.sqrt(w)[None, :])**2, axis=1))
 
     out = pd.DataFrame({"frame": np.arange(T, dtype=np.int32), "distance": d})
     out.to_csv(args.out_csv, index=False, encoding="utf-8-sig")
