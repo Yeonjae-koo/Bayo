@@ -20,9 +20,12 @@ import numpy as np
 import pandas as pd
 import mediapipe as mp
 
+
 def extract_pose3d_from_videos(
-    src_dir="../tnc/단다아사나",
-    out_dir="../skeleton/단다아사나",
+    # src_dir="../tnc/웃카타사나",
+    # out_dir="../skeleton/웃카타사나",
+    src_dir,
+    out_dir,
     target_fps=8.0,
     model_complexity=2,
     detection_confidence=0.5,
@@ -31,6 +34,8 @@ def extract_pose3d_from_videos(
     save_format="parquet",
     parquet_compression="snappy",
     float_dtype="float32",
+    overwrite=False,
+    min_complete_kb=1,
 ):
     src_dir = Path(src_dir)
     out_dir = Path(out_dir)
@@ -54,12 +59,39 @@ def extract_pose3d_from_videos(
     )
 
     processed = 0
+    skipped = 0
+    saved = 0
+
+    min_bytes = int(max(0, min_complete_kb)) * 1024
 
     for vid in video_files:
+        # --- 출력 파일 경로 미리 계산 ---
+        out_stem = f"{vid.stem}_pose3d_{int(target_fps)}fps"
+        csv_path = out_dir / f"{out_stem}.csv"
+        pq_path  = out_dir / f"{out_stem}.parquet"
+
+        # 최종 저장 포맷
+        if save_format == "csv":
+            out_path = csv_path
+        else:
+            out_path = pq_path
+
+        # --- 이미 결과가 있으면 스킵 (csv/pq 둘 중 하나라도 '완료'면 스킵) ---
+        csv_done = csv_path.exists() and csv_path.stat().st_size > min_bytes
+        pq_done  = pq_path.exists()  and pq_path.stat().st_size  > min_bytes
+
+        if not overwrite and (csv_done or pq_done):
+            already = csv_path.name if csv_done else pq_path.name
+            print(f"[SKIP] Already exists: {already}")
+            skipped += 1
+            processed += 1
+            continue
+
         print(f"\n[PROC] {vid.name}")
         cap = cv2.VideoCapture(str(vid))
         if not cap.isOpened():
             print(f"[FAIL] Cannot open: {vid.name}")
+            processed += 1
             continue
 
         orig_fps = cap.get(cv2.CAP_PROP_FPS) or 0
@@ -70,6 +102,7 @@ def extract_pose3d_from_videos(
         if orig_fps <= 0 or frame_count <= 0:
             print(f"[FAIL] Invalid metadata (fps={orig_fps}, frames={frame_count})")
             cap.release()
+            processed += 1
             continue
 
         # frame sampling step
@@ -108,7 +141,12 @@ def extract_pose3d_from_videos(
                 z = np.full(33, np.nan, dtype=float_dtype)
                 v = np.full(33, np.nan, dtype=float_dtype)
 
-            row = {"video": vid.name, "sample_idx": sample_idx, "orig_frame_idx": orig_idx, "time_s": float(t)}
+            row = {
+                "video": vid.name,
+                "sample_idx": sample_idx,
+                "orig_frame_idx": orig_idx,
+                "time_s": float(t),
+            }
             for i in range(33):
                 row[f"x_{i}"] = x[i]
                 row[f"y_{i}"] = y[i]
@@ -127,6 +165,7 @@ def extract_pose3d_from_videos(
                 kp_cols.extend([f"x_{i}", f"y_{i}", f"z_{i}", f"v_{i}"])
             df = df[base_cols + kp_cols]
 
+            # 저장
             out_stem = f"{vid.stem}_pose3d_{int(target_fps)}fps"
             if save_format == "csv":
                 out_csv = out_dir / f"{out_stem}.csv"
@@ -136,28 +175,31 @@ def extract_pose3d_from_videos(
                 out_parquet = out_dir / f"{out_stem}.parquet"
                 df.to_parquet(out_parquet, index=False, compression=parquet_compression, engine="pyarrow")
                 print(f"[DONE] Saved Parquet -> {out_parquet.name} (compression={parquet_compression})")
+            saved += 1
         else:
             print("[WARN] No frames processed.")
 
         processed += 1
 
     pose.close()
-    print(f"\n[COMPLETE] Processed {processed} videos.")
+    print(f"\n[COMPLETE] Processed {processed} videos. saved={saved}, skipped={skipped}")
     return processed
 
 
 def parse_args():
     p = argparse.ArgumentParser()
-    p.add_argument("--src_dir", type=str, default="../tnc/단다아사나")
-    p.add_argument("--out_dir", type=str, default="../skeleton/단다아사나")
+    p.add_argument("--src_dir", type=str, default="../tnc/웃타나사나")
+    p.add_argument("--out_dir", type=str, default="../skeleton/웃타나사나")
     p.add_argument("--target_fps", type=float, default=8.0)
     p.add_argument("--max_side", type=int, default=1280)
-    p.add_argument("--model_complexity", type=int, default=2, choices=[0,1,2])
+    p.add_argument("--model_complexity", type=int, default=2, choices=[0, 1, 2])
     p.add_argument("--det_conf", type=float, default=0.5)
     p.add_argument("--trk_conf", type=float, default=0.5)
     p.add_argument("--format", type=str, default="parquet", choices=["parquet", "csv"])
     p.add_argument("--parquet_compression", type=str, default="snappy")
-    p.add_argument("--float_dtype", type=str, default="float32", choices=["float32","float64"])
+    p.add_argument("--float_dtype", type=str, default="float32", choices=["float32", "float64"])
+    p.add_argument("--overwrite", action="store_true", help="Force re-generate even if output exists")
+    p.add_argument("--min_complete_kb", type=int, default=1, help="Skip if existing output size >= this KB")
     return p.parse_args()
 
 
@@ -175,4 +217,6 @@ if __name__ == "__main__":
         save_format=args.format,
         parquet_compression=compression,
         float_dtype=args.float_dtype,
+        overwrite=args.overwrite,
+        min_complete_kb=args.min_complete_kb,
     )

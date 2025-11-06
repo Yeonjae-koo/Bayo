@@ -7,27 +7,20 @@ tnc/
 # parquet2csv.py 실행시 자동으로 생성되는 폴더
 csvfile/
 
-# 특정 파일
-data_process/parquet2csv.py
-data_process/overlay_3d.py
-feature_extract/ani.py
-pose_evaluation/template_fix_sigma.py
-pose_evaluation/compare_single_frame.py
-pose_evaluation/multipose_classify.py
-pose_evaluation/compare_scores.csv
-pose_evaluation/scores.csv
-pose_evaluation/z_top.csv
-
+# 추출된 스켈레톤이 저장 돼있는 폴더 
+skeleton/
 
 # norm : 방향정렬된 스켈레톤이 저장된 폴더
 norm/
 
-# norm_video : 3D 애니메이션 저장된 폴더 (feature_extract/ani.py 실행 결과)
-norm_video/
-skeleton_ani/
+# 특정 파일
+data_process/parquet2csv.py
+data_process/overlay_3d.py
+pose_evaluation/multipose_classify.py
+pose_evaluation/compare_scores*.csv
+pose_evaluation/scores.csv
+pose_evaluation/z_top.csv
 
 # output_videos " 스켈레톤과 영상이 오버레이된 영상이 저장된 폴더 (data_process/overlay_3d.py 실행 결과)
 output_videos/
 
-# 추출된 스켈레톤이 저장 돼있는 폴더 
-skeleton/
