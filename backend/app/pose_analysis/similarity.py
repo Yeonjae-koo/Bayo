@@ -67,7 +67,6 @@ def compare_with_template(aligned_path: str, pose_name: str,
     mu = np.array(aligned_mu, dtype=np.float32)
     sigma = np.array(aligned_sigma, dtype=np.float32)
     sigma = np.maximum(sigma * sigma_scale, sigma_floor)
-    w = np.clip(np.median(sigma) / (sigma + 1e-6), 0.25, 1.5)
 
     # ---------------- 입력 파일 로드 ----------------
     p = Path(aligned_path)
@@ -86,8 +85,7 @@ def compare_with_template(aligned_path: str, pose_name: str,
 
     # ---------------- 거리 계산 ----------------
     Z = (theta - mu[None, :]) / sigma[None, :]
-    #d = np.sqrt(np.sum(Z * Z, axis=1))  # Mahalanobis-like distance
-    d = np.sqrt(np.sum((Z * np.sqrt(w)[None, :])**2, axis=1))
+    d = np.sqrt(np.sum(Z * Z, axis=1))  # Mahalanobis-like distance
     mean_d = float(np.mean(d))
 
     # 프레임별 거리 리스트
