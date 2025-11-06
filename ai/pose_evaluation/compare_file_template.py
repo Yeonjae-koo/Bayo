@@ -1,13 +1,11 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-# compare_file_to_template.py
-# 정렬본 CSV/Parquet 한 파일의 모든 프레임을 템플릿과 비교해
-# - 프레임별 Mahalanobis-like 거리 d (작을수록 유사)
-# - (옵션) 상위 N 프레임의 각도별 z-score
-# 를 저장한다.
+# compare_file_template.py
+# v2 템플릿(pose_templates_v2.json)과 호환되도록 수정된 버전
 #
-# ✅ 템플릿 생성 스크립트(pose_templates.py)와 동일한 ANGLE_SPECS/벡터 정의로 통일
+# ✅ v2 템플릿 생성 스크립트(pose_templates.py)와
+#    동일한 ANGLE_SPECS 및 compute_angles_one 로직으로 통일
 
 import json
 from pathlib import Path
@@ -21,32 +19,28 @@ NUM_JOINTS = 33
 NOSE=0; L_SH,R_SH=11,12; L_EL,R_EL=13,14; L_WR,R_WR=15,16
 L_HIP,R_HIP=23,24; L_KN,R_KN=25,26; L_AN,R_AN=27,28; L_FT,R_FT=31,32
 
-# ---------- 템플릿과 동일한 각도 정의 ----------
-# pose_templates.py에 맞춘 정의 (팔 벡터, 몸통 아래벡터, 어깨선 등)
+# ---------- v2 템플릿과 동일한 각도 정의 ----------
+# (pose_templates_m2.py의 정의)
 ANGLE_SPECS = [
-  # 팔꿈치/무릎/발목 (삼각각도)
-  ("elbow_L", (L_SH, L_EL, L_WR)), ("elbow_R", (R_SH, R_EL, R_WR)),
-  ("knee_L",  (L_HIP, L_KN, L_AN)), ("knee_R",  (R_HIP, R_KN, R_AN)),
-  ("ankle_L", (L_KN, L_AN, L_FT)),  ("ankle_R", (R_KN, R_AN, R_FT)),
-
-  # arm_elevation: 팔벡터 vs 몸통 아래벡터 (얼마나 들어 올렸는지)
-  ("arm_elevation_L", ("vec", "L_arm_vec", "torso_down_vec")),
-  ("arm_elevation_R", ("vec", "R_arm_vec", "torso_down_vec")),
-
-  # arm_abduction: 팔벡터 vs 어깨선 (얼마나 옆으로 벌렸는지)
-  ("arm_abduction_L", ("vec", "L_arm_vec", "LS_to_RS")),
-  ("arm_abduction_R", ("vec", "R_arm_vec", "RS_to_LS")),
-
-  # 몸통 굽힘/측굴
-  ("trunk_flexion",  ("vec","hip_to_sc","pelvis_to_head")),
-  ("trunk_lateral",  ("vec","hip_to_sc","RH_to_LH")),
-
-  ("hip_flexion_L", (L_SH, L_HIP, L_KN)),  # 왼쪽 허리 굽힘
-  ("hip_flexion_R", (R_SH, R_HIP, R_KN)),  # 오른쪽 허리 굽힘
+    ("elbow_L", (L_SH, L_EL, L_WR)), 
+    ("elbow_R", (R_SH, R_EL, R_WR)),
+    ("knee_L",  (L_HIP, L_KN, L_AN)),
+    ("knee_R",  (R_HIP, R_KN, R_AN)),
+    ("ankle_L", (L_KN, L_AN, L_FT)),
+    ("ankle_R", (R_KN, R_AN, R_FT)),
+    ("arm_elevation_L", ("vec", "L_arm_vec", "torso_down_vec")),
+    ("arm_elevation_R", ("vec", "R_arm_vec", "torso_down_vec")),
+    # v1과 정의가 달라진 부분
+    ("arm_abduction_L", ("proj_xy", "L_arm_vec", "x_body")),
+    ("arm_abduction_R", ("proj_xy", "R_arm_vec", "x_body")),
+    ("trunk_flexion", ("vec","hip_to_sc","pelvis_to_head")),
+    ("trunk_lateral", ("slope_x","hip_to_sc", None)),
+    ("hip_flexion_L", ("vec", "hip_to_sc", "LH_to_LK")),
+    ("hip_flexion_R", ("vec", "hip_to_sc", "RH_to_RK"))
 ]
 ANGLE_NAMES = [n for n,_ in ANGLE_SPECS]
 
-# ---------------- 벡터/각도 유틸 ----------------
+# ---------------- 유틸 ----------------
 def _unit(v): 
     n = np.linalg.norm(v)
     return v / (n + 1e-9)
@@ -71,47 +65,63 @@ def _row_to_xyz_any(row: pd.Series) -> np.ndarray:
     xyz[~np.isfinite(xyz)] = 0.0
     return xyz
 
-def _kp(xyz):
-    # 템플릿과 동일한 키 벡터들
-    hip_c  = 0.5 * (xyz[L_HIP] + xyz[R_HIP])
-    sh_c   = 0.5 * (xyz[L_SH]  + xyz[R_SH])
-    head   = xyz[NOSE]
-    K = {
-        "hip_center": hip_c, 
-        "sh_center":  sh_c,
-        "head_center": head,
-
-        "hip_to_sc":      sh_c - hip_c,   # 몸통 위 방향
-        "torso_down_vec": hip_c - sh_c,   # 몸통 아래 방향
-        "pelvis_to_head": head - hip_c,   # 엉덩이→머리
-
-        "RH_to_LH": xyz[L_HIP] - xyz[R_HIP],  # 골반 좌우축
-        "RS_to_LS": xyz[L_SH]  - xyz[R_SH],   # 어깨선 (우->좌)
-        "LS_to_RS": xyz[R_SH]  - xyz[L_SH],   # 어깨선 (좌->우)
-
-        "L_arm_vec": xyz[L_EL] - xyz[L_SH],   # 왼 어깨→왼 팔꿈치
-        "R_arm_vec": xyz[R_EL] - xyz[R_SH],   # 오른 어깨→오른 팔꿈치
-    }
-    return K
-
+# ----------------------------------------------------
+# ❗ v2 템플릿용 각도 계산 함수 (v1과 다름)
+# ----------------------------------------------------
 def compute_angles_one(xyz: np.ndarray) -> np.ndarray:
-    K = _kp(xyz)
+    hip_c = 0.5 * (xyz[L_HIP] + xyz[R_HIP])
+    sh_c  = 0.5 * (xyz[L_SH] + xyz[R_SH])
+    head  = xyz[NOSE]
+
+    # v2에서 추가된 신체 좌표계 정의
+    z_body = _unit(sh_c - hip_c)
+    hip_vec = xyz[L_HIP] - xyz[R_HIP]
+    hip_vec_proj = hip_vec - np.dot(hip_vec, z_body) * z_body
+    x_body = _unit(hip_vec_proj)
+    y_body = _unit(np.cross(z_body, x_body))
+
+    K = {
+        "hip_center": hip_c, "sh_center": sh_c, "head_center": head,
+        "hip_to_sc": sh_c - hip_c, "torso_down_vec": hip_c - sh_c,
+        "pelvis_to_head": head - hip_c,
+        "RH_to_LH": xyz[L_HIP]-xyz[R_HIP],
+        "RS_to_LS": xyz[L_SH]-xyz[R_SH], "LS_to_RS": xyz[R_SH]-xyz[L_SH],
+        "L_arm_vec": xyz[L_EL]-xyz[L_SH], "R_arm_vec": xyz[R_EL]-xyz[R_SH],
+        "H_to_LH": xyz[L_HIP]-hip_c, "H_to_RH": xyz[R_HIP]-hip_c,
+        "LH_to_LK": xyz[L_KN]-xyz[L_HIP], "RH_to_RK": xyz[R_KN]-xyz[R_HIP],
+        "x_body": x_body, "y_body": y_body, "z_body": z_body # v2에 추가된 키
+    }
+
+    K["hip_to_sc_yz"] = K["hip_to_sc"] - np.dot(K["hip_to_sc"], K["x_body"]) * K["x_body"]
+
     vals = []
-    for name, spec in ANGLE_SPECS:
+    for _, spec in ANGLE_SPECS:
         if isinstance(spec[0], int):
             vals.append(_triple(*spec, xyz))
         else:
-            _, a, b = spec
-            vals.append(_ang(K[a], K[b]))
+            # v2의 계산 로직 (proj_xy, slope_x 추가)
+            kind, a, b = spec
+            if kind == "vec":
+                vals.append(_ang(K[a], K[b]))
+            elif kind == "proj_xy":
+                u = K[a] - np.dot(K[a], K["z_body"]) * K["z_body"]
+                ang = _ang(_unit(u), K[b])
+                ang = min(ang, 180.0 - ang)  # 0~90 접기
+                vals.append(ang)
+            elif kind == "slope_x":
+                vals.append(_ang(K[a], K["x_body"]))
+            else:
+                raise ValueError(f"Unknown kind: {kind}")
     return np.array(vals, np.float32)
 
 # ---------------- 메인 ----------------
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--templates", default="../pose_templates.json")
-    ap.add_argument("--pose", default="단다아사나")
+    # ❗ 기본 템플릿 파일명을 v2 템플릿(v2.json)으로 변경
+    ap.add_argument("--templates", default="../pose_templates_v2.json") 
+    ap.add_argument("--pose", default="웃카타사나")
     ap.add_argument("--in_file", required=True)   # aligned csv/parquet
-    ap.add_argument("--out_csv", default="compare_scores.csv")
+    ap.add_argument("--out_csv", default="compare_scores_웃카타사나.csv")
     ap.add_argument("--out_z_csv", default=None)  # 옵션: 상위 N 프레임의 각도별 z-score 저장
     ap.add_argument("--topN", type=int, default=20)
     ap.add_argument("--sigma_floor", type=float, default=5.0)   # 분산 바닥(도)
@@ -130,18 +140,22 @@ def main():
         sys.exit(1)
 
     tpl = data[args.pose]
-    mu    = np.array(tpl["mu"], dtype=np.float32)
+    mu      = np.array(tpl["mu"], dtype=np.float32)
     sigma = np.array(tpl["sigma_diag"], dtype=np.float32)
 
     # 각도 이름 일치성 점검
     tpl_names = tpl.get("angle_names", None)
     if tpl_names is not None:
+        # 이 스크립트의 ANGLE_NAMES와 템플릿의 angle_names가 일치하는지 확인
         if list(tpl_names) != ANGLE_NAMES:
-            print("[WARN] angle_names mismatch with template. "
-                  "This script now uses the same ANGLE_SPECS as pose_templates.py, "
-                  "but your stored template names are different. "
-                  "Make sure templates were created with the latest script.",
-                  file=sys.stderr)
+            print("[WARN] ANGLE_NAMES MISMATCH WITH TEMPLATE!", file=sys.stderr)
+            print(f"  Script uses: {ANGLE_NAMES}", file=sys.stderr)
+            print(f"  Template has: {list(tpl_names)}", file=sys.stderr)
+            print("  This will likely result in incorrect distance calculations.", file=sys.stderr)
+            # v1 템플릿을 잘못 로드했을 경우를 대비해 강력한 경고를 줄 수 있습니다.
+            if "arm_abduction_L" in tpl_names and ANGLE_SPECS[tpl_names.index("arm_abduction_L")][1][0] != "proj_xy":
+                print("[FATAL] Loaded template seems to be V1 (origin). This script requires V2 (m2) template.", file=sys.stderr)
+                # sys.exit(1) # 필요시 여기서 종료시킬 수 있음
 
     # 안정화: sigma 바닥 및 스케일
     sigma = np.maximum(sigma * float(args.sigma_scale), float(args.sigma_floor))
@@ -160,6 +174,7 @@ def main():
     T = len(df); K = len(ANGLE_NAMES)
     theta = np.zeros((T, K), np.float32)
     for t in range(T):
+        # ❗ v2용 compute_angles_one 함수로 각도 계산
         theta[t] = compute_angles_one(_row_to_xyz_any(df.iloc[t]))
 
     # 거리 계산
