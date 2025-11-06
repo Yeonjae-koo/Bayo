@@ -118,10 +118,10 @@ def compute_angles_one(xyz: np.ndarray) -> np.ndarray:
 def main():
     ap = argparse.ArgumentParser()
     # ❗ 기본 템플릿 파일명을 v2 템플릿(v2.json)으로 변경
-    ap.add_argument("--templates", default="../pose_templates_v2.json") 
-    ap.add_argument("--pose", default="웃카타사나")
+    ap.add_argument("--templates", default="../pose_templates_v3.json") 
+    ap.add_argument("--pose", default="부장가사나")
     ap.add_argument("--in_file", required=True)   # aligned csv/parquet
-    ap.add_argument("--out_csv", default="compare_scores_웃카타사나.csv")
+    ap.add_argument("--out_csv", default="compare_scores_부장가사나.csv")
     ap.add_argument("--out_z_csv", default=None)  # 옵션: 상위 N 프레임의 각도별 z-score 저장
     ap.add_argument("--topN", type=int, default=20)
     ap.add_argument("--sigma_floor", type=float, default=5.0)   # 분산 바닥(도)
@@ -160,9 +160,6 @@ def main():
     # 안정화: sigma 바닥 및 스케일
     sigma = np.maximum(sigma * float(args.sigma_scale), float(args.sigma_floor))
 
-    # 수정한 부분
-    w = np.clip(np.median(sigma) / (sigma + 1e-6), 0.25, 1.5)
-
     # 입력 로드
     p = Path(args.in_file)
     if not p.exists():
@@ -182,9 +179,7 @@ def main():
 
     # 거리 계산
     Z = (theta - mu[None, :]) / sigma[None, :]
-    # d = np.sqrt(np.sum(Z * Z, axis=1))  # diag-Sigma 기준의 유클리드(z) 거리
-    # 수정한 부분
-    d = np.sqrt(np.sum((Z * np.sqrt(w)[None, :])**2, axis=1))
+    d = np.sqrt(np.sum(Z * Z, axis=1))  # diag-Sigma 기준의 유클리드(z) 거리
 
     out = pd.DataFrame({"frame": np.arange(T, dtype=np.int32), "distance": d})
     out.to_csv(args.out_csv, index=False, encoding="utf-8-sig")
