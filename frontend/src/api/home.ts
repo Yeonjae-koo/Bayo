@@ -14,11 +14,11 @@ export type YogaPose = {
 };
 
 export async function fetchUserSummary(userId: string) {
-  const res = await fetch(`/api/users/${userId}/summary`, {
-    credentials: "include",
-  });
-  if (!res.ok) throw new Error(`summary fetch failed: ${res.status}`);
-  return (await res.json()) as { today_day_no: number };
+  const { data } = await api.get<{ today_day_no: number }>(
+    `/users/${userId}/summary`,
+     { timeout: 15000 } 
+  );
+  return data;
 }
 
 // 요가 동작 목록 (level 없으면 전체)
@@ -27,8 +27,8 @@ export async function fetchYogaPoses(
 ) {
   const params = level ? { level } : undefined;
   const { data } = await api.get<{ count: number; poses: YogaPose[] }>(
-    `/api/poses`,
-    { params }
+    `/poses`,
+    { params, timeout: 30000 }
   );
   return data;
 }

@@ -46,6 +46,7 @@
 }
 
 .warning__msg{ margin:15px; 
+  color: #5f5f5f;
   font-size:13px; 
   line-height:1.2; 
   word-break:keep-all; 
@@ -71,3 +72,22 @@
   .warning-header{ height:44px; font-size:14px; letter-spacing:.18em; }
   .warning-body{ max-height:50vh; }
 }
+
+.warning-precautions__title{
+  color: #d83535;
+  font-size:18px; 
+  font-weight: 800;
+  line-height:1.2; 
+  word-break:keep-all; 
+ text-align: center;
+  padding-bottom: 5px;}
+
+ .warning-precautions__text{
+  font-size:13px; 
+  color: #d83535;
+  line-height:1.2; 
+  word-break:keep-all; 
+  text-align: center;
+  padding: 10px;
+
+ }

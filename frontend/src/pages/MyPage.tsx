@@ -74,18 +74,16 @@ export default function MyPage() {
     const userId = session?.user?.id;
     if (!userId) return;
 
-    try {
+      try {
       // 병렬 삭제
       await Promise.all(
         selectedIds.map(id =>
-          fetch(`/api/users/${encodeURIComponent(userId)}/pose_scores/${id}`, {
+          fetch(`${import.meta.env.VITE_API_BASE_URL}/api/users/${encodeURIComponent(userId)}/pose_scores/${id}`, {
             method: "DELETE",
-          }).then(res => {
-            if (!res.ok) throw new Error(`delete failed: ${id}`);
           })
         )
       );
-      // 로컬 상태에서 제거
+      // 로컬  상태에서 제거
       setRows(prev => prev.filter(r => !selectedIds.includes(r.score_id)));
       setSelectedIds([]);
       setSelectMode(false);
@@ -254,8 +252,10 @@ export default function MyPage() {
                 {pageRows.map((r) => {
                   const checked = selectedIds.includes(r.score_id);
                   return (
-                    <tr key={r.score_id}> {selectMode && (
-                        <td> <input type="checkbox" checked={checked} onChange={(e) => toggleSelect(r.score_id, e.target.checked)}
+                    <tr key={r.score_id}> 
+                    {selectMode && (
+                        <td> 
+                          <input type="checkbox" checked={checked} onChange={(e) => toggleSelect(r.score_id, e.target.checked)}
                             aria-label={`${r.pose_name} 선택`} />
                         </td>
                       )}
