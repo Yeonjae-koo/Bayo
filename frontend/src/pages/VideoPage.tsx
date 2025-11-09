@@ -289,15 +289,15 @@ useEffect(() => {
                 <div className="vp-info__body">
                   <div className="vp-info__row">
                     <span className="vp-info__label">POSE</span>
-                    <span className="vp-info__value">{detail?.pose_name ?? "정보 없음"}</span>
+                    <span className="vp-info__value">{detail?.pose_name ?? "        정보 없음        "}</span>
                   </div>
                   <div className="vp-info__row">
                     <span className="vp-info__label">EXPLANATION</span>
-                    <p className="vp-info__value">{detail?.description?.trim() || "설명 정보가 없습니다."}</p>
+                    <p className="vp-info__value">{detail?.description?.trim() || "          설명 정보가 없습니다.       "}</p>
                   </div>
                   <div className="vp-info__row">
                     <span className="vp-info__label">EFFECT</span>
-                    <p className="vp-info__value">{detail?.effect_summary?.trim() || "효과 요약 정보가 없습니다."}</p>
+                    <p className="vp-info__value">{detail?.effect_summary?.trim() || "         효과 요약 정보가 없습니다.         "}</p>
                   </div>
                 </div>
               </section>
