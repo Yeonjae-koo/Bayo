@@ -47,12 +47,46 @@ const severityIcon = {
   red: "🔴",
 } as const;
 
+// 🔴 추가: 각도명에 따라 'more/less' 지시를 자연어로 변환
+function getDirectionText(angleName: string, direction: "more" | "less"): string {
+  const n = angleName;
+
+  // 팔 벌림(Abduction): 벌리기/모으기
+  if (n.includes("abduction")) {
+    return direction === "more" ? "조금 더 벌려주세요" : "조금 더 모아주세요";
+  }
+  // 팔 들어올림(Elevation): 올리기/내리기
+  if (n.includes("elevation")) {
+    return direction === "more" ? "조금 더 올려주세요" : "조금 더 내려주세요";
+  }
+  // 몸통 굽힘(Flexion): 더 숙이기/더 세우기
+  if (n.includes("trunk_flexion")) {
+    return direction === "more" ? "조금 더 숙여주세요" : "조금 더 세워주세요";
+  }
+  // 몸통 기울기(Lateral): 더 기울이기/더 세우기
+  if (n.includes("trunk_lateral")) {
+    return direction === "more" ? "조금 더 기울여주세요" : "조금 더 세워주세요";
+  }
+  // 엉덩이/무릎/팔꿈치 등 굴곡(Flexion) 기반: 굽히기/펴기
+  if (
+    n.includes("hip_") ||
+    n.includes("knee_") ||
+    n.includes("elbow_") ||
+    n.includes("ankle_")
+  ) {
+    return direction === "more" ? "조금 더 굽혀주세요" : "조금 더 펴주세요";
+  }
+  // 기본값(모르는 각도 키): 굽히기/펴기
+  return direction === "more" ? "조금 더 굽혀주세요" : "조금 더 펴주세요";
+}
+
 /* ============ 3) 문장 생성 ============ */
 export function makeFeedbackSentence(fb: AngleFeedback): string {
   const { angle_name, diff, severity, direction } = fb;
   const joint = jointNames[angle_name] ?? angle_name;
   const sevText = severityText[severity] ?? "";
-  const dirText = directionText[direction] ?? "";
+  //const dirText = directionText[direction] ?? "";
+  const dirText = getDirectionText(angle_name, direction);
   const diffAbs =
     typeof diff === "number" && isFinite(diff) ? Math.abs(diff).toFixed(1) : null;
 
