@@ -27,6 +27,22 @@ BODY_KEYPOINTS = [
     23, 24, 25, 26, 27, 28    # 엉덩이~발목
 ]
 
+import math
+def distance_to_score_sigmoid(d: float, c: float = 4.6, k: float = 1.0) -> float:
+    """
+    거리 d를 시그모이드 기반 0~100 점수로 변환.
+    - d <= 1 → 100점
+    - d = 4 → 약 60점
+    - d 커질수록 급격히 감소 (0점 근처)
+    """
+    if d <= 1:
+        return 100.0
+
+    score = 100 / (1 + math.exp(k * (d - c)))
+
+    # 경계 제한
+    return round(max(0, min(100, score)), 2)
+
 
 @router.websocket("/ws/pose")
 async def pose_ws(websocket: WebSocket):
@@ -161,6 +177,7 @@ async def pose_ws(websocket: WebSocket):
                 distance = float(result["similarity"]["mean_distance"])
                 current_theta = result.get("angles")
                 feedback = "🟢 좋아요!" if distance < DISTANCE_THRESHOLD else "🔴 나빠요!"
+                score = distance_to_score_sigmoid(distance)
 
                 log_entry = {
                     "timestamp": time.time(),  # 서버 기준 로그 타임
@@ -176,7 +193,8 @@ async def pose_ws(websocket: WebSocket):
                 await websocket.send_json({
                     "pose_name": pose_name,
                     "user_id": user_id,
-                    "score": round(distance, 2),
+                    "distance": round(distance, 2),
+                    "score": score,
                     "feedback": feedback,
                     "ts": ts,
                     "visibility": round(mean_vis, 2)
@@ -235,10 +253,11 @@ async def pose_ws(websocket: WebSocket):
                     final_score = sum(r["distance"] for r in selected) / len(selected)
                     frame_count = len(selected)
                     session_status = "completed"
+                    score = distance_to_score_sigmoid(distance)
 
                     await websocket.send_json({
                         "session_time": connect_time,
-                        "score": round(final_score, 2),
+                        "score": score,
                         "status": session_status,
                         "frame_count": frame_count
                     })

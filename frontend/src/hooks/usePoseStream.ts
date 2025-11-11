@@ -27,7 +27,8 @@ export function usePoseStream({
   const [connected, setConnected] = useState(false);
   const [poseFeedback, setPoseFeedback] = useState<string | null>(null);
   const [angleFeedback, setAngleFeedback] = useState<string | null>(null);
-
+  const [distance, setDistance] = useState<number | null>(null);
+  const [score, setScore] = useState<number | null>(null);
   const [sessionResult, setSessionResult] = useState<{
     session_time: string;
     score: number;
@@ -70,7 +71,6 @@ const STABLE_FRAMES_N = 12; // 연속 프레임 수(≈1.5s@30fps)
 
 const [bodyVisible, setBodyVisible] = useState(false);
 const visibleCountRef = useRef(0);
-
 const [goodOnce, setGoodOnce] = useState(false);
 
 
@@ -128,8 +128,10 @@ const [goodOnce, setGoodOnce] = useState(false);
         }
         // (3) 일반 점수 피드백
         if (data.pose_name && typeof data.feedback === "string") {
-          const msg = `${data.feedback} (점수 ${data.score?.toFixed(2)})`;
+          const msg = `${data.feedback} (점수 ${data.score?.toFixed(2)} | d = ${data.distance?.toFixed(2)})`;
           setPoseFeedback(msg);
+          if (data.score !== undefined) setScore(data.score);      // ✅ 점수 상태 저장
+          if (data.distance !== undefined) setDistance(data.distance);  // ✅ 거리 상태 저장
 
           if (!goodOnce && /좋아요!/.test(data.feedback)) { 
              playStartSoundOnce(); 
@@ -261,6 +263,5 @@ const [goodOnce, setGoodOnce] = useState(false);
     };
   }, [poseName, userId, wsUrl, cameraEnabled]);
 
-  // 훅 리턴값에 sessionResult 추가
-  return { wsConnected: connected, poseFeedback, angleFeedback, sessionResult, bodyVisible, goodOnce };
+  return { wsConnected: connected, poseFeedback, angleFeedback, sessionResult, bodyVisible, goodOnce, score, distance};
 }
