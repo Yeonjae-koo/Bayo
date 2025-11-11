@@ -128,7 +128,7 @@ const [goodOnce, setGoodOnce] = useState(false);
         }
         // (3) 일반 점수 피드백
         if (data.pose_name && typeof data.feedback === "string") {
-          const msg = `${data.feedback} (점수 ${data.score?.toFixed(2)} | d = ${data.distance?.toFixed(2)})`;
+          const msg = `${data.feedback} (점수 ${data.score?.toFixed(2)})`;
           setPoseFeedback(msg);
           if (data.score !== undefined) setScore(data.score);      // ✅ 점수 상태 저장
           if (data.distance !== undefined) setDistance(data.distance);  // ✅ 거리 상태 저장
