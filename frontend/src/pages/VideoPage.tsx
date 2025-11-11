@@ -207,6 +207,19 @@ const popupOpenedRef = useRef(false);
    return () => cancelAnimationFrame(id);
  }, [outroSettled, finalScore]);
 
+ useEffect(() => {
+  if (!outroSettled) return;
+  if (finalScore != null) return;
+  const t = window.setTimeout(() => {
+    if (finalScore == null && !popupOpenedRef.current) {
+      // score를 훅에서 가져오고 있다면 여기에 폴백으로 사용 가능
+      // setFinalScore(Math.max(0, Math.min(100, Number(score) || 0)));
+      // 점수를 반드시 sessionResult로만 쓰면 이 폴백은 생략 가능
+    }
+  }, 1500);
+  return () => window.clearTimeout(t);
+}, [outroSettled, finalScore]);
+
   //-------상태 초기화--------
 useEffect(() => {
   setOutroSettled(false); 
