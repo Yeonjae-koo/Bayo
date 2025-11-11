@@ -5,15 +5,14 @@
   /* 기존 유지 */
   
   /* ✅ 히어로 균형 버전: 양쪽 1:1, 중앙 컨테이너 */
-  .hero-wrap-wide { @apply mx-auto mt-24 w-full max-w-[1440px]
-           grid items-center gap-16 px-16
-           md:grid-cols-[minmax(800px,1fr)_626.52px]; }
+  .hero-wrap-wide { @apply mx-auto mt-24 w-full max-w-[90.94rem] grid items-center gap-16 
+    px-16 md:grid-cols-[minmax(50rem,1fr)_39.16rem]; } 
 
   /* 텍스트는 위로만 살짝, 가로 이동 없음 */
-  .hero-text-offset { @apply -translate-x-[30px] -translate-y-[200px]; } /* 필요하면 숫자 조절 */
+  .hero-text-offset { @apply -translate-x-[-30px] -translate-y-[200px]; } /* 필요하면 숫자 조절 */
 
   /* 타이틀 반응형 크기 */
-h1.hero-title-fixed {
+  h1.hero-title-fixed {
   font-family: "Montserrat Alternates", system-ui, -apple-system, sans-serif;
   font-weight: 400;
   color: var(--color-brand);
@@ -27,9 +26,35 @@ h1.hero-title-fixed {
 
   /* ✅ 중앙으로 끌어당김: 텍스트를 우측으로, 이미지는 좌측으로 */
   .hero-text-pull-center { @apply md:justify-self-end md:pr-8; }
-  .hero-img { @apply w-[500.52px] object-contain; }
-  .hero-img-pull-center { @apply md:justify-self-start md:-translate-x-[40px] md:-translate-y-[70px]; }
+  .hero-img { @apply w-[500px] object-contain; }
+  .hero-img-pull-center { @apply md:justify-self-start md:-translate-x-[3rem] md:-translate-y-[6.25rem]; } 
+  /* 60px=3.75rem, 100px=6.25rem */
 }
+
+/* .hero-img을 화면 크기에 비례해 오른쪽으로 최대 100px 이동 */
+.hero-img{
+  position: relative;
+  left: clamp(0rem, 6vw, 5.5rem); /* 100px=6.25rem */
+}
+
+
+@media (min-width:1455px){
+  .hero-wrap-wide{
+    position: relative;
+    left: clamp(100px, 5vw, 100px); /* 결과적으로 항상 80px */
+  }
+}
+
+/*  초대형 화면에서 한계 살짝 상향 */
+@media (min-width: 1600px){
+  .hero-wrap-wide{
+    left: 100px; /* 필요하면 조정 가능 */
+  }
+}
+
+@media (min-resolution:1.2dppx) and (max-resolution:1.35dppx){.hero-img{left:clamp(0,5vw,5.5rem);}}
+@media (min-resolution:1.2dppx) and (max-resolution:1.35dppx) 
+and (min-width:768px){.hero-img.hero-img-pull-center{transform:translate(-3.2rem,-6.25rem)}}
 
 .btn-login {
   background-color: #a9bda7 !important;
