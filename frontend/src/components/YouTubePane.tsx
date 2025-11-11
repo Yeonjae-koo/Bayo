@@ -277,7 +277,9 @@ const p = ytPlayerRef.current;
             <div className="warning-header">WARNING</div>
             <div className="warning-body">
               <p className="warning__msg">
-                <b>레퍼런스 영상이 2회 재생된 후 카메라가 자동으로 켜집니다.</b>
+                <b>레퍼런스 영상이 2회 재생된 후 카메라가 자동으로 켜집니다. </b>
+                <br />
+                자세가 인식되면 싱잉볼 소리로 시작을 알리고, 8초간 유지 후 종료 소리가 울립니다.
               </p>
                 {detail?.precautions && (
                   <div className="warning-precautions" role="note" aria-label="주의사항">
