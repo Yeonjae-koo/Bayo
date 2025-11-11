@@ -39,9 +39,9 @@ function levelToApi(levelParam: string | null): "Beginner" | "Intermediate" | "A
 
 function levelImage(levelParam: string | null): string {
   switch (levelParam) {
-    case "beginner": return "/image/yoga_choice.png";
-    case "intermediate": return "/image/yoga_choice2.png";
-    case "advanced": return "/image/yoga_choice3.png";
+    case "beginner": return "/image/seat.png";
+    case "intermediate": return "/image/locust.png";
+    case "advanced": return "/image/standing.png";
     case "all": return "/image/yoga_choice4.png";
     default: return "/image/yoga_choice4.png";
   }
@@ -200,7 +200,12 @@ export default function HomePage() {
               <div className="yoga-left">
                 <div className="level-frame level-frame--sm">
                   <div className="level-clip">
-                    <img src={levelImage(levelParam)} alt={levelTitle(levelParam)} className="level-img" />
+                    <img src={levelImage(levelParam)} alt={levelTitle(levelParam)}
+                      className="level-img"
+                      style={ levelParam === "intermediate" ? { transform: "scale(1.12)", transformOrigin: "center" }
+                          : levelParam === "advanced" ? { transform: "scale(0.8)", transformOrigin: "center" }: undefined
+                      }
+                    />
                   </div>
                 </div>
               </div>
@@ -269,9 +274,9 @@ export default function HomePage() {
       
       <section className="level-grid">
         {[
-          { title: "초급 요가", img: "/image/Group%2026.png", to: "/home?level=beginner" },
-          { title: "중급 요가", img: "/image/Group%2027.png", to: "/home?level=intermediate" },
-          { title: "고급 요가", img: "/image/Group%2028.png", to: "/home?level=advanced" },
+          { title: "초급 요가", img: "/image/beginner.png", to: "/home?level=beginner" },
+          { title: "중급 요가", img: "/image/intermediate.png", to: "/home?level=intermediate" },
+          { title: "고급 요가", img: "/image/high.png", to: "/home?level=advanced" },
           { title: "전체 요가", img: "/image/Group%2029.png", to: "/home?level=all" },
         ].map((c) => (
           <Link key={c.title} to={c.to} className="level-card">

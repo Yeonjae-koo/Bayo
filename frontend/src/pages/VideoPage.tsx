@@ -289,7 +289,7 @@ useEffect(() => {
                 <div className="vp-info__body">
                   <div className="vp-info__row">
                     <span className="vp-info__label">POSE</span>
-                    <span className="vp-info__value">{detail?.pose_name ?? "정보 없음"}</span>
+                    <span className="vp-info__value">{detail?.pose_name ?? "정보 없음 "}</span>
                   </div>
                   <div className="vp-info__row">
                     <span className="vp-info__label">EXPLANATION</span>
