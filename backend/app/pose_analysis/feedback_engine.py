@@ -50,8 +50,9 @@ def select_worst_angle(diff: np.ndarray, z: np.ndarray):
     else:
         severity = "red"
 
-    # 방향: +diff = 너무 펴짐 → "less", -diff = 너무 굽힘 → "more"
-    direction = "more" if diff_val < 0 else "less"
+    # diff < 0 → 너무 굽힘 → 덜 굽혀야 함("less")
+    # diff > 0 → 덜 굽힘 → 더 굽혀야 함("more")
+    direction = "less" if diff_val < 0 else "more"
 
     return {
         "angle_name": name,
