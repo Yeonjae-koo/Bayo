@@ -4,18 +4,28 @@
 cd frontend 하기
 
 npm i react react-dom react-router-dom   //앱 런타임
+
 npm i @supabase/supabase-js
+
 npm i -D typescript vite @types/react @types/react-dom   //개발 도구 (Vite + TS)
+
 npm i -D tailwindcss postcss autoprefixer  //스타일 (Tailwind + PostCSS)
+
 npm install axios  //axios(프론트백 연동)
+
 npm install react-youtube   //Youtube
+
 npm install @mediapipe/pose @mediapipe/camera_utils     //mediapipe
+
 npm i react-spinners --save  //로딩페이지
+
+
 ### 실행방법
 npm run dev
 
 
-- - - 
+* * *
+```
 src/
   App.tsx, main.tsx, App.css, index.css
   pages/
@@ -50,3 +60,5 @@ src/
     ws.ts               // 현재 호스트 기준 ws/wss URL 생성
   styles/…             // 페이지/컴포넌트별 CSS
   types/mediapipe.d.ts  // Mediapipe 타입 보조
+
+```
