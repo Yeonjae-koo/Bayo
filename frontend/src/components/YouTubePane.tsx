@@ -187,6 +187,13 @@ export default function YouTubePane({
         }
         setPhase("outro");
 
+        // 🔴 추가: onEnd가 안 오면 1500ms 후에 정착으로 간주
+        window.setTimeout(() => {
+          if (outroSettledSentRef.current) return; // 이미 처리됨
+          onOutroSettled?.(true);
+          outroSettledSentRef.current = true;
+        }, 1500);
+
       } catch (e) {
       }
     }, 8000);
