@@ -18,7 +18,7 @@ TEMPLATE_PATH = "/opt/render/project/src/backend/app/pose_analysis/pose_template
 # ---------------- 핵심 함수 ----------------
 def compare_with_template(aligned_path: str, pose_name: str,
                           sigma_floor: float = 5.0,
-                          sigma_scale: float = 1.0,
+                          sigma_scale: float = 1.5,
                           topN: int = 20):
     """
     입력:

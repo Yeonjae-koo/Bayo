@@ -73,7 +73,14 @@ const [bodyVisible, setBodyVisible] = useState(false);
 const visibleCountRef = useRef(0);
 const [goodOnce, setGoodOnce] = useState(false);
 
-
+// 🔴 추가: 연결/카메라/가시성 모두 OK일 때만 시작 사운드 1회 재생
+useEffect(() => {
+  if (!goodOnce) return;
+  if (!connected) return;        // WS 연결 필요
+  if (!cameraEnabled) return;    // 카메라 ON 필요
+  if (!bodyVisible) return;      // 가시성 안정화 필요
+  playStartSoundOnce();
+}, [goodOnce, connected, cameraEnabled, bodyVisible]);
 //------- 웹소켓 설정------------
   useEffect(() => {
     if (!camRef.current || !poseName) return;
@@ -134,7 +141,7 @@ const [goodOnce, setGoodOnce] = useState(false);
           if (data.distance !== undefined) setDistance(data.distance);  // ✅ 거리 상태 저장
 
           if (!goodOnce && /좋아요!/.test(data.feedback)) { 
-             playStartSoundOnce(); 
+             setGoodOnce(true); // 사운드 호출은 useEffect에서 
             if (!goodOnce) setGoodOnce(true); }
           console.log(`🧘 일반 피드백: ${data.pose_name} | ${msg}`);  }
           
