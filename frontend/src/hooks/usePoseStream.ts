@@ -73,6 +73,11 @@ const [bodyVisible, setBodyVisible] = useState(false);
 const visibleCountRef = useRef(0);
 const [goodOnce, setGoodOnce] = useState(false);
 
+// FPS 전송 제한 설정 추가
+const TARGET_FPS = 12;                      // 초당 전송할 프레임 수
+const FRAME_INTERVAL_MS = 1000 / TARGET_FPS; // 프레임 간 최소 간격 (≈83ms)
+const lastSendTimeRef = useRef(0);
+
 // 🔴 추가: 연결/카메라/가시성 모두 OK일 때만 시작 사운드 1회 재생
 useEffect(() => {
   if (!goodOnce) return;
@@ -195,10 +200,6 @@ useEffect(() => {
       ctx.restore();
     };
 
-    // FPS 전송 제한 설정 추가
-    const TARGET_FPS = 12;                      // 초당 전송할 프레임 수
-    const FRAME_INTERVAL_MS = 1000 / TARGET_FPS; // 프레임 간 최소 간격 (≈83ms)
-    const lastSendTimeRef = useRef(0);
 
     pose.onResults((results) => {
       drawPose(results);
