@@ -125,7 +125,7 @@ def main():
     ap.add_argument("--out_z_csv", default=None)  # 옵션: 상위 N 프레임의 각도별 z-score 저장
     ap.add_argument("--topN", type=int, default=20)
     ap.add_argument("--sigma_floor", type=float, default=5.0)   # 분산 바닥(도)
-    ap.add_argument("--sigma_scale", type=float, default=1.0)   # 템플릿 sigma 스케일링(허용폭 조절)
+    ap.add_argument("--sigma_scale", type=float, default=1.5)   # 템플릿 sigma 스케일링(허용폭 조절)
     args = ap.parse_args()
 
     # 템플릿 로드
