@@ -41,7 +41,7 @@ def distance_to_score_sigmoid(d: float, c: float = 4.6, k: float = 1.0) -> float
     score = 100 / (1 + math.exp(k * (d - c)))
 
     # 경계 제한
-    return round(max(0, min(100, score)), 2)
+    return round(max(0, min(100, score)))
 
 
 @router.websocket("/ws/pose")

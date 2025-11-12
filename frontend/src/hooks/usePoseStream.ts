@@ -73,7 +73,19 @@ const [bodyVisible, setBodyVisible] = useState(false);
 const visibleCountRef = useRef(0);
 const [goodOnce, setGoodOnce] = useState(false);
 
+// FPS 전송 제한 설정 추가
+const TARGET_FPS = 12;                      // 초당 전송할 프레임 수
+const FRAME_INTERVAL_MS = 1000 / TARGET_FPS; // 프레임 간 최소 간격 (≈83ms)
+const lastSendTimeRef = useRef(0);
 
+// 🔴 추가: 연결/카메라/가시성 모두 OK일 때만 시작 사운드 1회 재생
+useEffect(() => {
+  if (!goodOnce) return;
+  if (!connected) return;        // WS 연결 필요
+  if (!cameraEnabled) return;    // 카메라 ON 필요
+  if (!bodyVisible) return;      // 가시성 안정화 필요
+  playStartSoundOnce();
+}, [goodOnce, connected, cameraEnabled, bodyVisible]);
 //------- 웹소켓 설정------------
   useEffect(() => {
     if (!camRef.current || !poseName) return;
@@ -128,13 +140,13 @@ const [goodOnce, setGoodOnce] = useState(false);
         }
         // (3) 일반 점수 피드백
         if (data.pose_name && typeof data.feedback === "string") {
-          const msg = `${data.feedback} (점수 ${data.score?.toFixed(2)} | d = ${data.distance?.toFixed(2)})`;
+          const msg = `${data.feedback} (점수 ${data.score?.toFixed(2)})`;
           setPoseFeedback(msg);
           if (data.score !== undefined) setScore(data.score);      // ✅ 점수 상태 저장
           if (data.distance !== undefined) setDistance(data.distance);  // ✅ 거리 상태 저장
 
           if (!goodOnce && /좋아요!/.test(data.feedback)) { 
-             playStartSoundOnce(); 
+             setGoodOnce(true); // 사운드 호출은 useEffect에서 
             if (!goodOnce) setGoodOnce(true); }
           console.log(`🧘 일반 피드백: ${data.pose_name} | ${msg}`);  }
           
@@ -188,6 +200,7 @@ const [goodOnce, setGoodOnce] = useState(false);
       ctx.restore();
     };
 
+
     pose.onResults((results) => {
       drawPose(results);
       if (!results.poseLandmarks?.length) return;
@@ -209,6 +222,11 @@ const [goodOnce, setGoodOnce] = useState(false);
           if (bodyVisible) setBodyVisible(false);
         }
       }
+
+      // --- 🔹 전송 FPS 제한 ---
+      const now = performance.now();
+      if (now - lastSendTimeRef.current < FRAME_INTERVAL_MS) return; // 너무 빠르면 건너뜀
+      lastSendTimeRef.current = now;
 
       if (socketRef.current?.readyState === WebSocket.OPEN) {
         const payload = {

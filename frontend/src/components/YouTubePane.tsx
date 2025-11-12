@@ -187,6 +187,13 @@ export default function YouTubePane({
         }
         setPhase("outro");
 
+        // 🔴 추가: onEnd가 안 오면 1500ms 후에 정착으로 간주
+        window.setTimeout(() => {
+          if (outroSettledSentRef.current) return; // 이미 처리됨
+          onOutroSettled?.(true);
+          outroSettledSentRef.current = true;
+        }, 1500);
+
       } catch (e) {
       }
     }, 8000);
@@ -277,7 +284,9 @@ const p = ytPlayerRef.current;
             <div className="warning-header">WARNING</div>
             <div className="warning-body">
               <p className="warning__msg">
-                <b>레퍼런스 영상이 2회 재생된 후 카메라가 자동으로 켜집니다.</b>
+                <b>레퍼런스 영상이 2회 재생된 후 카메라가 자동으로 켜집니다. </b>
+                <br />
+                자세가 인식되면 싱잉볼 소리로 시작을 알리고, 8초간 유지 후 종료 소리가 울립니다.
               </p>
                 {detail?.precautions && (
                   <div className="warning-precautions" role="note" aria-label="주의사항">
